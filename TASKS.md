@@ -82,5 +82,17 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
 
+- [READY_FOR_REVIEW] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
+  - Locked files: `docs/context/repo-map.md` (new §5), `PLAN.md` (§1.2 inventory note), `TASKS.md`
+  - Depends: T-04
+  - Notes (3 Dec 2026, measured, see repo-map §5):
+    - Raw output `2 Calibration steps\` is 49.68 GB / 34,801 files (33.9 GB `.wvd`). `Results\` is 0.28 GB / 935 files (counted, not read). The "~90 GB" figure appears in no repo doc and is not reproduced. Archive, CAD, 5h run and Test data were not scanned (repo-map guardrail).
+    - No streaming needed. The pipeline reads 3.2 MB parquet, 16 MB long CSV and 0.02 MB of RC6 CSVs. Training tensors are about 2.3 MB in float64.
+    - Wide parquet: 2,395 curves; 1,231 train-eligible (231 5 mm, 1,000 25 mm); 46 geometries, 26 groups. The two 25 mm geometries are among the 46. E85 only (AFR 8.5). 0 E10 curves.
+    - Speed coverage is sparse: 5 mm median 35 of 39 (7 of 231 complete); 25 mm median 10 of 39 (1 to 21). Masked loss and completion are required, as PLAN §5/§7.1/§7.6 already assume.
+    - E10: 6 paired curves (12 with E85), 15 speeds, 1 geometry, 25 mm; 5 unconverged rows (E85 4, E10 1); knock intensity 0 throughout. RC6B has no results CSV.
+    - Splits and E10+E85 support unchanged (PLAN §2, §3, §7.3).
+    - Test status at this run: `pytest tests/unit` 11 passed. Full `pytest tests` 102 passed, 128 failed: e2e tests for `02`–`07` are not built yet, and `test_m1_parity.py::test_hw_guard_live_and_cli_module_and_direct` fails because WAVE solver processes (32 `waverunsolver`/`wvmx2wvm` items) are running on this host. The live check is host-state dependent, not a code defect.
+
 ### Milestone 2 (not assigned yet)
 `05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.

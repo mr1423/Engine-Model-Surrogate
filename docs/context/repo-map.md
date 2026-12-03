@@ -123,7 +123,42 @@ Generated: 2026-12-03 (`owner: gemini`, with `<350`-line file summaries delegate
   - `requests == 2.34.2`
   - `pytest == 9.2.0`
 - **Important Pitfalls for `T-02` (`PLAN.md`):**
-  1. **Partially Observed Speed Grids in Wide Parquet:** `RC5B`/`LS1A`/`LS1B` populate all 39 speeds (`4,000–13,500` by `250 rpm`), `LS3`/`LS2` populate 28 speeds (`500 rpm` steps below `9,500 rpm`, `250 rpm` steps `9,750–13,500 rpm`), and `RC4B`/`RC4C` (`25 mm`) populate 21 speeds (`G_W_IFR03`, dense `250 rpm` on `9,000–11,000 rpm`) on `D1` and 3 speeds (`8k, 10k, 12k`) on `D4`. SVD basis construction and curve losses must align on the common competition grid (`G15` `7,000–12,000 rpm` or masked/interpolated 39-grid) without propagating `NaN`s!
+  1. **Partially Observed Speed Grids in Wide Parquet:** `RC5B`/`LS1A`/`LS1B` use the 39-slot grid (`4,000–13,500` by `250 rpm`) but measured convergence is median 35–36 of 39 (§5), `LS3`/`LS2` are on 28 speeds (`500 rpm` steps below `9,500 rpm`, `250 rpm` steps `9,750–13,500 rpm`), and `RC4B`/`RC4C` (`25 mm`) are designed on 21 speeds (`G_W_IFR03`) on `D1` and 3 on `D4`, but measured train-eligible convergence is median 10 of 39 (range 1 to 21, §5). Masking is mandatory, not a corner case. SVD basis construction and curve losses must align on the common competition grid (`G15` `7,000–12,000 rpm` or masked/interpolated 39-grid) without propagating `NaN`s!
   2. **`INJ_X` Convention Mismatch Check:** Existing WAVE `.wvmx` templates store `INJ_X = 24` (`mm` upstream of machined head face, which equals `24 + 88 = 112 mm >= 100 mm` upstream of the intake valve seat per `IFR03 model and sweep reference.md`). Check `tests\e2e\test_tier1_features.py` & `test_tier2_boundaries.py` CLI expectations for `INJ_X` before implementing `05_screen_candidates.py`!
   3. **Active Host WAVE Solvers:** Whenever Matthew runs WAVE pools on the host (e.g. `LS4+INT1`), `hw_guard.assert_gpu_safe()` raises `WaveProcessConflictError` unless `--allow-cpu-fallback` is used, and `test_m1_parity.py::test_hw_guard_live_and_cli_module_and_direct` fails its `check_wave_processes() == []` assertion until the WAVE pool finishes.
   4. **Opaque-Box E2E Contract (`TEST_INFRA.md` & `tests\e2e\`):** Before finalizing CLI flags, JSON/Markdown report filenames, and CSV column names in `PLAN.md`, verify exact CLI/schema expectations in `TEST_INFRA.md` so `02`–`07` pass all 185 E2E tests on the first run.
+
+## 5. Measured Data Inventory (T-17, 3 Dec 2026, read-only)
+
+Method: `pandas`/`pyarrow` on `data\ovc26_curves_wide.parquet` using `contracts.make_geom_id` / `make_group_id`; `RC6` CSVs read directly; file counts and sizes from the two simulation-output trees. Per the §1.2 guardrail, `Archive`, `CAD geometry`, `5h unattended run`, and `Test data` were **not** scanned. `Results\` was counted (metadata only, 935 files, 0.28 GB) before the guardrail was applied.
+
+### 5.1 Raw simulation output (`M:\Documents\Engine Model`)
+| Tree | Files | Size | Notes |
+|---|---:|---:|---|
+| `2 Calibration steps\` | 34,801 | **49.68 GB** | `.wvd` 3,392 files (33.92 GB), `.out` 4.28 GB, `.wcm` 2.61 GB, `.wvmx` 2.53 GB, `.wps` 2.09 GB, `.sum` 1.79 GB, `.log` 1.56 GB, `.wvm` 0.86 GB, `.csv` 193 files (0.035 GB) |
+| `Results\Calibration steps\` | 242 | 0.03 GB | Summary `.md`/`.csv` only, plus the RC6 `all cases.csv` |
+| `Results\` (all) | 935 | 0.28 GB | Metadata count only |
+
+- **The ~90 GB figure is not in any repo document and is not reproduced.** Measured raw output in the two trees is 49.9 GB. Any remainder would sit in the guardrail-excluded trees and is unverified.
+- **The pipeline never reads raw `.wvd` output.** It reads only the ingested parquet, the long CSV, and two RC6 CSVs (about 3.2 + 16.3 + 0.02 MB).
+
+### 5.2 Ingested tables (`data\`)
+- `ovc26_curves_wide.parquet`: 2,395 curves (3.2 MB). Models: `IFR03` 1,395, `STOCK` 500, `FSUK25` 500. Datasets: `RC4B` 1,000, `RC4C` 1,000, `RC5` 144, `RC5B` 81, `LS3` 60, `LS1A` 45, `LS1B` 45, `LS2` 20.
+- **Fuel:** every `IFR03` row is E85 (`AFR = 8.5`). The parquet has **no E10 curves**. The only E10 data is in the RC6 CSVs.
+- **Train-eligible:** 1,231 curves (5 mm 231, 25 mm 1,000). Unique `geom_id` = **46**, `group_id` = **26**. The two 25 mm geometries are among the 46 5 mm geometries, so no extra geometry is added (overlap 2, 25 mm only 0).
+- **5 mm train-eligible (231 curves):** `RC5B` 81 (9 geometries), `LS3` 60 (30), `LS1A` 45 (5), `LS1B` 45 (5). Converged slots per curve: min 22, median 35, max 39. Only **7 of 231** curves have all 39 speeds.
+- **25 mm train-eligible (1,000 curves):** `RC4B` 500, `RC4C` 500, 2 geometries. Converged slots per curve: min 1, median 10, max 21. No curve has 39.
+- **Plenum:** train-eligible rows are `A` 1,156 and `B` 75.
+- **Calibration:** `lhs` 1,000, `interim` 151, `upper` 40, `lower` 40.
+- **Excluded from train:** `RC5` 144 (`burn 0.90`), `LS2` 20 (`H40` taper, `>10k rpm`), `STOCK`/`FSUK25` 1,000 (non-IFR03).
+
+### 5.3 RC6 (E85 and E10, paired, 25 mm)
+- `RC6 all cases.csv`: 180 rows = 12 curves (6 E85 + 6 E10; `ca50` {8, 11, 14} × `bdur` {1.00, 1.30}), 15 speeds (7,000 to 12,000, not uniform), 1 geometry (`D1`).
+- 5 unconverged rows (E85: 4, E10: 1). Knock intensity is 0.0 in every row. No airflow column.
+- `RC6B`: no results CSV. Only a `RC6B knock sensitivity.md` summary exists. Two `KN_PRE 20` runs were refused by WAVE (`preknfact` out of range).
+
+### 5.4 Consequences for earlier assumptions
+1. **Speed coverage:** the 25 mm grid is sparse (median 10 of 39). The masked weighted SVD with iterative completion (PLAN §7.1) and rpm-masked loss (§7.6) are required. Repo-map §4 is corrected above.
+2. **Geometry count:** 46 train geometries and 26 groups hold. The 25 mm set is a subset, so group splits (PLAN §2) already cover it.
+3. **E10:** 6 paired curves at 1 geometry, 25 mm, provisional. Confirmed (PLAN §1.2). No E10 curves exist in the parquet, so `load_curves` never returns E10 by default.
+4. **Capacity / streaming:** not needed. Training tensors are about 2.3 MB in float64 (1,231 curves × 39 × 6 targets). The full table fits in RAM and far under 8 GB VRAM. Raw 49.9 GB output is never loaded. The "streaming for ~90 GB" premise is dropped.
