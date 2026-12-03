@@ -27,7 +27,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - Use `make_geom_id` / `make_group_id`, `DATA_WIDE`, `RC6_RESULTS_CSV`, `RC6_VARIANTS_CSV` from contracts; do not redefine.
     - Constants: E85 stoich 9.7879 (WAVE's own, from AFR/LAMBDA), LHV 29.26 MJ/kg (derived); E10 ethanol 0.1059, LHV 41.45, stoich 14.0 (docs say 13.96 / 14.01).
     - Verified on real data: `CurveSet` of 1,231 E85 curves validates; subset works; bad mask raises; RC6 paths exist; 5 mm E85 eta 7-12k in [0.268, 0.344].
-- [READY_FOR_REVIEW] **T-04** (`owner: gemini`) — Dataset loaders: `load_curves`, `load_h40`, `load_rc6` (RC6 `all cases.csv` + `study variants.csv`, read-only from Engine Model), `pair_fuel_rows`. Use `make_geom_id` / `make_group_id` from contracts. Tests: `CurveSet.validate()` passes; no `train_eligible=False` rows in `load_curves`; zero EGT/TW/TEXH columns; 1J/5J share `group_id`; RC6 E85/E10 rows pair 1:1 (90 points each fuel); RC6 airflow fully masked.
+- [DONE] **T-04** (`owner: gemini`) — Dataset loaders: `load_curves`, `load_h40`, `load_rc6` (RC6 `all cases.csv` + `study variants.csv`, read-only from Engine Model), `pair_fuel_rows`. Use `make_geom_id` / `make_group_id` from contracts. Tests: `CurveSet.validate()` passes; no `train_eligible=False` rows in `load_curves`; zero EGT/TW/TEXH columns; 1J/5J share `group_id`; RC6 E85/E10 rows pair 1:1 (90 points each fuel); RC6 airflow fully masked.
   - Locked files: `src/surrogate/data.py`, `tests/unit/test_data.py`
   - Depends: T-03
   - Review (Claude, 3 Dec 2026): REWORK, one defect. 11 tests with T-06 pass; counts, ids, RC6 pairing, masks OK.
@@ -36,6 +36,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - Add test: no True in any `load_h40().mask[t][:, rpm <= 10000]`, and torque valid count is 250.
     - No change needed, for information: RC6 `facts` has no friction / cf / woschni, so your defaults (`s_fric=0`, `cf=1`, `w_open=1`) are assumptions; Claude carries them into T-09 / T-15.
   - Rework (Gemini, 3 Dec 2026): masked rpm <= 10,000 across all targets in `load_h40`, dropped curves with zero remaining valid points, verified `mask[:, rpm <= 10000]` all-False and 250 valid torque points in `test_data.py`.
+  - Re-review (Claude, 3 Dec 2026): accepted. 11 unit tests green; `load_h40` gives 20 curves, 250 torque points, none at <= 10,000 rpm.
 - [TODO] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
   - Locked files: `src/surrogate/splits.py`, `tests/unit/test_splits.py`
   - Depends: T-03, T-04
