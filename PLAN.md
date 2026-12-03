@@ -34,7 +34,7 @@ Full load, OVC26: dry 0.9785 bar / 293.15 K, Cd 0.92, burn 1.00, RC1-D walls, ma
 E10 is `E10.fue` (pump petrol, RON 95; stoich 13.96, LHV 41.45 MJ/kg) with an AFR schedule of 11.908 to 12.189. E85 is WAVE's built-in `E85.fue` (stoich ~9.765, LHV 29.2 MJ/kg derived from composition) at AFR 8.5.
 
 **Inventory check (T-17, 3 Dec 2026, measured; see `docs/context/repo-map.md` §5):**
-- Raw WAVE output in `2 Calibration steps\` is 49.9 GB over 34,801 files (33.9 GB `.wvd`). The pipeline reads only the ingested parquet (3.2 MB), the long CSV (16.3 MB) and two RC6 CSVs (0.02 MB). Streaming is not needed, and the 8 GB VRAM is not a data constraint. The "~90 GB" figure is not reproduced.
+- Raw WAVE output in `2 Calibration steps\` is 49.7 GB over 34,801 files (33.9 GB `.wvd`). The pipeline reads only the ingested parquet (3.2 MB), the long CSV (16.3 MB) and two RC6 CSVs (0.02 MB). Streaming is not needed, and the 8 GB VRAM is not a data constraint. The "~90 GB" figure is not reproduced.
 - Train-eligible speed coverage is sparse: 5 mm median 35 of 39 converged (7 of 231 curves complete); 25 mm median 10 of 39 (range 1 to 21). Masking (§5, §7.6) and iterative low-rank completion (§7.1) are required.
 - Geometry count holds: 46 train-eligible geometries, 26 groups. The two 25 mm geometries are among the 46.
 

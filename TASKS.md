@@ -90,7 +90,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
 
-- [READY_FOR_REVIEW] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
+- [DONE] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
   - Locked files: `docs/context/repo-map.md` (new §5), `PLAN.md` (§1.2 inventory note), `TASKS.md`
   - Depends: T-04
   - Notes (3 Dec 2026, measured, see repo-map §5):
@@ -101,6 +101,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E10: 6 paired curves (12 with E85), 15 speeds, 1 geometry, 25 mm; 5 unconverged rows (E85 4, E10 1); knock intensity 0 throughout. RC6B has no results CSV.
     - Splits and E10+E85 support unchanged (PLAN §2, §3, §7.3).
     - Test status at this run: `pytest tests/unit` 11 passed. Full `pytest tests` 102 passed, 128 failed: e2e tests for `02`–`07` are not built yet, and `test_m1_parity.py::test_hw_guard_live_and_cli_module_and_direct` fails because WAVE solver processes (32 `waverunsolver`/`wvmx2wvm` items) are running on this host. The live check is host-state dependent, not a code defect.
+  - Review (Claude, 3 Dec 2026): accepted, 11 unit tests green. Re-measured and matching: curve, geometry and group counts, 5 mm and 25 mm speed coverage, E85-only parquet, RC6 counts, parquet and long-CSV sizes. Raw-tree file counts and sizes were not re-scanned; full `pytest tests` was not re-run. Fixed one number in PLAN §1.2 (49.9 to 49.7 GB for `2 Calibration steps\`).
 
 ### Milestone 2 (not assigned yet)
 `05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.
