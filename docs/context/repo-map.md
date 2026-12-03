@@ -162,3 +162,38 @@ Method: `pandas`/`pyarrow` on `data\ovc26_curves_wide.parquet` using `contracts.
 2. **Geometry count:** 46 train geometries and 26 groups hold. The 25 mm set is a subset, so group splits (PLAN §2) already cover it.
 3. **E10:** 6 paired curves at 1 geometry, 25 mm, provisional. Confirmed (PLAN §1.2). No E10 curves exist in the parquet, so `load_curves` never returns E10 by default.
 4. **Capacity / streaming:** not needed. Training tensors are about 2.3 MB in float64 (1,231 curves × 39 × 6 targets). The full table fits in RAM and far under 8 GB VRAM. Raw 49.9 GB output is never loaded. The "streaming for ~90 GB" premise is dropped.
+
+### 5.5 Whole `M:\Documents\Engine Model` directory (3 Dec 2026, user request, read-only)
+Scope: the entire tree, including the guardrail trees (`Archive`, `CAD geometry`, `5h unattended run`, `Test data`), which the user asked to be inventoried. Nothing was opened for editing.
+
+**Totals:** 79,210 files, **107.69 GB**. Top-level loose files: 29 (2 MB).
+
+| Top-level folder | Files | GB |
+|---|---:|---:|
+| `2 Calibration steps` | 34,870 | 50.37 |
+| `1 2027 car design steps` | 18,118 | 41.44 |
+| `5 Dyno test simulations` | 9,728 | 7.13 |
+| `4 ECU tuning simulations` | 5,076 | 2.51 |
+| `2025 calibration package` | 3,803 | 1.92 |
+| `KN27 knock-risk campaign` | 284 | 1.31 |
+| `Archive` | 2,323 | 0.72 |
+| `Test data (dyno, track and logs)` | 623 | 0.52 |
+| `Literature` | 56 | 0.52 |
+| `Results` | 935 | 0.28 |
+| `2027 car ECU tune` | 394 | 0.26 |
+| `CAD geometry` | 35 | 0.18 |
+| `N28 ECU and dyno campaign` | 275 | 0.14 |
+| `Validation` | 123 | 0.13 |
+| `All simulation results (flat CSV)` | 273 | 0.10 |
+| `2025 calibration package - Gemini 300` | 299 | 0.07 |
+| `3 Base models`, `Documentation`, `graphify-out`, `Scripts`, `Lap sim`, `.agents`, and 8 small folders | ~2,000 | ~0.09 |
+
+**By file type:** `.wvd` 5,956 files (63.85 GB, WAVE binary results), `.out` 6,004 (11.11 GB), `.sum` 5,938 (10.36 GB), `.wvmx` 12,872 model files (5.17 GB), `.wcm` 4,351 (5.01 GB), `.wps` 5,860 (3.47 GB), `.log` 5,455 (3.38 GB), `.wvm` 6,021 (2.11 GB), `.csv` 3,577 (1.12 GB), `.xrk` 280 (0.44 GB, logger data), `.xlsx` 704, `.pdf` 55, `.stl` 47 (CAD), `.png` 643.
+
+**Usable simulation tables:** 353 CSVs carry a `SPEED` column with `L_RUN`/`D_RUN` or `design` columns. The other 3,225 CSVs are time traces, logger data or summaries. The flat tables repeat runs from `Results` and `2 Calibration steps`, so row counts double count and I did not de-duplicate them.
+- **Geometry:** 430 distinct `(L_RUN, D_RUN, PLEN_VOL, L_TAP)` tuples carry a fuel tag: **E85 427**, **E10 7** (4 of them also E85). This is a raw count across all copies and models, not reconciled with OVC26, so it is not the training set. The ingested training set is 46.
+- **Speed coverage:** of the 427 E85 geometries, **10** have all 39 grid speeds (median 15 speeds). The 7 E10 geometries have none with all 39.
+- **Fuel tags:** E85 = `E85` or AFR ≈ 8.5. E10 = `E10` or AFR 11.5 to 13. The E10 class includes the `STOCK` engine (AFR 12.745, excluded from training by repo-map §3), so the 7 E10 geometries are not all RC6-style E10 data.
+- **5 mm vs 25 mm:** no mesh field exists in the CSVs. Folder-name tokens tag only 26 geometries as 5 mm and 1 as 25 mm, so the split cannot be read from the tree. The ingested `data\` split (231 at 5 mm, 1,000 at 25 mm train-eligible) stays the only validated split.
+
+**Caveats:** `2 Calibration steps` grew from 34,801 files (earlier pass, 49.7 GB) to 34,870 (50.4 GB) during this session, because a WAVE pool (`LS4+INT1`) was still writing. The totals are a snapshot. The ~90 GB figure is still not reproduced: the tree totals 107.7 GB.

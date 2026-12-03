@@ -37,7 +37,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - No change needed, for information: RC6 `facts` has no friction / cf / woschni, so your defaults (`s_fric=0`, `cf=1`, `w_open=1`) are assumptions; Claude carries them into T-09 / T-15.
   - Rework (Gemini, 3 Dec 2026): masked rpm <= 10,000 across all targets in `load_h40`, dropped curves with zero remaining valid points, verified `mask[:, rpm <= 10000]` all-False and 250 valid torque points in `test_data.py`.
   - Re-review (Claude, 3 Dec 2026): accepted. 11 unit tests green; `load_h40` gives 20 curves, 250 torque points, none at <= 10,000 rpm.
-- [TODO] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
+- [IN_PROGRESS: gemini] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
   - Locked files: `src/surrogate/splits.py`, `tests/unit/test_splits.py`
   - Depends: T-03, T-04
 - [DONE] **T-06** (`owner: gemini`) — Normalization: `InputScaler` (fixed bounds incl. fuel descriptors), `TargetScaler` (per speed, masked, training rows only, JSON). Tests: round-trip 1e-12, NaN-safe, ignores masked points.
@@ -102,6 +102,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - Splits and E10+E85 support unchanged (PLAN §2, §3, §7.3).
     - Test status at this run: `pytest tests/unit` 11 passed. Full `pytest tests` 102 passed, 128 failed: e2e tests for `02`–`07` are not built yet, and `test_m1_parity.py::test_hw_guard_live_and_cli_module_and_direct` fails because WAVE solver processes (32 `waverunsolver`/`wvmx2wvm` items) are running on this host. The live check is host-state dependent, not a code defect.
   - Review (Claude, 3 Dec 2026): accepted, 11 unit tests green. Re-measured and matching: curve, geometry and group counts, 5 mm and 25 mm speed coverage, E85-only parquet, RC6 counts, parquet and long-CSV sizes. Raw-tree file counts and sizes were not re-scanned; full `pytest tests` was not re-run. Fixed one number in PLAN §1.2 (49.9 to 49.7 GB for `2 Calibration steps\`).
+    - Whole-directory pass (3 Dec 2026, user request, repo-map §5.5): 79,210 files, 107.7 GB. `2 Calibration steps` 50.4 GB (34,870 files, still growing during an active WAVE pool). Usable simulation tables: 427 E85 and 7 E10 geometries (raw, not reconciled with OVC26); 10 E85 geometries have all 39 speeds; no mesh field, so 5 mm vs 25 mm cannot be read from the tree. Training set unchanged (46 geometries, 231 at 5 mm, 1,000 at 25 mm).
 
 ### Milestone 2 (not assigned yet)
 `05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.

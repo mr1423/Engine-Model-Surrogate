@@ -37,6 +37,7 @@ E10 is `E10.fue` (pump petrol, RON 95; stoich 13.96, LHV 41.45 MJ/kg) with an AF
 - Raw WAVE output in `2 Calibration steps\` is 49.7 GB over 34,801 files (33.9 GB `.wvd`). The pipeline reads only the ingested parquet (3.2 MB), the long CSV (16.3 MB) and two RC6 CSVs (0.02 MB). Streaming is not needed, and the 8 GB VRAM is not a data constraint. The "~90 GB" figure is not reproduced.
 - Train-eligible speed coverage is sparse: 5 mm median 35 of 39 converged (7 of 231 curves complete); 25 mm median 10 of 39 (range 1 to 21). Masking (§5, §7.6) and iterative low-rank completion (§7.1) are required.
 - Geometry count holds: 46 train-eligible geometries, 26 groups. The two 25 mm geometries are among the 46.
+- Whole Engine Model tree (3 Dec 2026, user request): 79,210 files, 107.7 GB (`2 Calibration steps` 50.4 GB, `1 2027 car design steps` 41.4 GB). Across all fuel-tagged simulation tables: 427 E85 and 7 E10 geometries (raw, unreconciled); 10 E85 geometries have the full 39-speed grid. The tree has no mesh field, so 5 mm vs 25 mm cannot be read from it. See `docs/context/repo-map.md` §5.5.
 
 **Conclusion:** zero 5 mm E10 curves exist, and the only E10 data is 6 paired curves at one geometry, 25 mm, provisional. An E10 prediction is therefore an E85 prediction plus a learned fuel difference (§7.3), and every E10 output is tagged `fuel_validated=False` until the anchor sweep (§1.3) passes Gate 1 for E10.
 
