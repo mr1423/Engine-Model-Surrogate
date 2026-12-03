@@ -37,9 +37,10 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - No change needed, for information: RC6 `facts` has no friction / cf / woschni, so your defaults (`s_fric=0`, `cf=1`, `w_open=1`) are assumptions; Claude carries them into T-09 / T-15.
   - Rework (Gemini, 3 Dec 2026): masked rpm <= 10,000 across all targets in `load_h40`, dropped curves with zero remaining valid points, verified `mask[:, rpm <= 10000]` all-False and 250 valid torque points in `test_data.py`.
   - Re-review (Claude, 3 Dec 2026): accepted. 11 unit tests green; `load_h40` gives 20 curves, 250 torque points, none at <= 10,000 rpm.
-- [IN_PROGRESS: gemini] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
+- [DONE] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
   - Locked files: `src/surrogate/splits.py`, `tests/unit/test_splits.py`
   - Depends: T-03, T-04
+  - Review (Claude, 3 Dec 2026): accepted. 6 tests green; splits group on `group_id` across fidelity, fuel and plenum, and are row-order independent.
 - [DONE] **T-06** (`owner: gemini`) — Normalization: `InputScaler` (fixed bounds incl. fuel descriptors), `TargetScaler` (per speed, masked, training rows only, JSON). Tests: round-trip 1e-12, NaN-safe, ignores masked points.
   - Locked files: `src/surrogate/normalize.py`, `tests/unit/test_normalize.py`
   - Depends: T-03
@@ -64,12 +65,13 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - For T-10: H40 curves are observed above 10,000 rpm only, so their basis coefficients are weakly determined; check e2e T1-F6-04 explicitly.
     - Interfaces: `gp.MultiFidelityGP` (+ `coefficient_noise_scale`, `decode_prediction`), `fuel.FuelTransfer` (+ `leave_one_calibration_out`: RC6 error torque 0.51 Nm, PCP 0.06 bar), `ensemble.build_ensemble` / `row_weights` / `bootstrap_weights` / `MethodBSanity` / `disagreement` (scalar Method B difference), `conformal.ConformalCalibrator` / `SupportModel` / `fuel_validated` / `pcp_exceedance_probability`.
     - Choices where PLAN was silent: 5 mm fit adds `rho_prior^2 var25` to noise (fitted rho collapsed to 0 otherwise); trunk sees E85 reference fuel descriptors so only the fuel head sees fuel; fuel GP drops never-varied calibration inputs, while the `extrapolated` flag stays strict over all seven, so both `fuels.json` E10 calibrations are flagged extrapolated; E10 airflow delta sd = half the prior difference.
-- [TODO] **T-10** (`owner: claude`) — Training loop and stability (PLAN §7.8), `fit_fold`, `fit_all`, manifest, `Surrogate.predict`, `03_train_models.py` train and `--predict` CLI.
+- [IN_PROGRESS: claude] **T-10** (`owner: claude`) — Training loop and stability (PLAN §7.8), `fit_fold`, `fit_all`, manifest, `Surrogate.predict`, `03_train_models.py` train and `--predict` CLI.
   - Locked files: `src/surrogate/train.py`, `src/surrogate/predict.py`, `src/03_train_models.py`, `models/`
   - Depends: T-04, T-05, T-06, T-09
-- [TODO] **T-11** (`owner: gemini`) — Metrics and plots, all reporting per fuel: band RMSE, pairwise Method B RMSE (`scoring.score_curve`), Spearman, coverage; per-band error and coverage plots. Tests against hand-computed values.
+- [DONE] **T-11** (`owner: gemini`) — Metrics and plots, all reporting per fuel: band RMSE, pairwise Method B RMSE (`scoring.score_curve`), Spearman, coverage; per-band error and coverage plots. Tests against hand-computed values.
   - Locked files: `src/surrogate/metrics.py`, `src/surrogate/plots.py`, `tests/unit/test_metrics.py`
   - Depends: T-03
+  - Review (Claude, 3 Dec 2026): accepted, 5 tests green; per-fuel reporting, masked points ignored, pairwise identity matches brute force. For T-12: Method B is scored on whatever speeds are unmasked, so pass `min_points` (T-10 uses 12) to keep sparse curves out of Gate 2.
 - [TODO] **T-12** (`owner: gemini`) — `04_validate.py`: outer grouped folds via `train.fit_fold`, Gates 1 to 5 per fuel (E10 `not_validated` plus RC6 leave-one-calibration-out error), literature audit, `reports/validation_metrics.json` and reports per `TEST_INFRA.md` §3.2 item 6.
   - Locked files: `src/04_validate.py`, `reports/validation_metrics.json`, `reports/validation_gate_report.md`, `reports/literature_audit.md`, `reports/plots/`
   - Depends: T-10, T-11
@@ -86,7 +88,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
     - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
     - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
-- [TODO] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+- [IN_PROGRESS: gemini] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
 
