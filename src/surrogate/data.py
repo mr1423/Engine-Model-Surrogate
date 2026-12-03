@@ -215,7 +215,12 @@ def load_curves(
 
 
 def load_h40(path: Path | str = DATA_WIDE) -> CurveSet:
-    """Load H40 combustion-taper curves (``LS2``) from ``ovc26_curves_wide.parquet``."""
+    """Load H40 combustion-taper curves (``LS2``, ``rpm > 10,000`` only) from ``ovc26_curves_wide.parquet``.
+
+    Speeds ``<= 10,000 rpm`` duplicate ``LS1`` without taper and are masked out
+    (``mask[t] = False``, ``Y[t] = NaN``). Curves left with no valid point across
+    any target are dropped.
+    """
     p = Path(path)
     df = pd.read_parquet(p)
     _assert_no_banned_columns(df.columns, str(p))
@@ -224,7 +229,20 @@ def load_h40(path: Path | str = DATA_WIDE) -> CurveSet:
     if "model" in df.columns:
         mask = mask & (df["model"].astype(str) == "IFR03")
     df = df[mask].copy()
-    return _wide_df_to_curveset(df)
+    cs = _wide_df_to_curveset(df)
+    if len(cs) == 0:
+        return cs
+
+    le_10k = cs.rpm <= 10000.0
+    keep = np.zeros(len(cs), dtype=bool)
+    for t in ALL_TARGETS:
+        cs.mask[t][:, le_10k] = False
+        cs.Y[t][:, le_10k] = np.nan
+        keep |= cs.mask[t].any(axis=1)
+
+    cs = cs.subset(np.flatnonzero(keep))
+    cs.validate()
+    return cs
 
 
 def _extract_rc6_calibration(facts: dict[str, Any]) -> tuple[float, float, float, float, float, float, float]:

@@ -96,17 +96,46 @@ def test_1j_and_5j_share_group_id_but_differ_in_geom_id() -> None:
     assert ls3_a == ls3_b
 
 
-def test_load_h40() -> None:
+def test_load_h40(tmp_path: Path) -> None:
     h40 = load_h40()
     h40.validate()
     assert len(h40) == 20
     assert set(h40.ids["dataset"]) == {"LS2"}
     assert np.all(h40.X_cat[:, 1] == 1.0)
 
+    le_10k = h40.rpm <= 10000.0
+    for t in C.ALL_TARGETS:
+        assert not h40.mask[t][:, le_10k].any()
+        assert np.isnan(h40.Y[t][:, le_10k]).all()
+    assert int(h40.mask["torque_nm"].sum()) == 250
+
     ls1a_groups = set(
         load_curves(mesh_mm=5).ids.loc[lambda d: d["dataset"] == "LS1A", "group_id"]
     )
     assert set(h40.ids["group_id"]) == ls1a_groups
+
+    # Curves with no valid points above 10,000 rpm are dropped
+    df_raw = pd.read_parquet(C.DATA_WIDE)
+    df_h40 = df_raw[df_raw["has_h40_taper"].astype(bool)].head(2).copy().reset_index(drop=True)
+    gt_10k = C.RPM_GRID > 10000.0
+    m0 = np.array(df_h40.loc[0, "converged_mask"], dtype=bool)
+    m0[gt_10k] = False
+    df_h40.at[0, "converged_mask"] = m0.tolist()
+    p_drop = tmp_path / "h40_drop.parquet"
+    df_h40.to_parquet(p_drop, index=False)
+    cs_sub = load_h40(path=p_drop)
+    cs_sub.validate()
+    assert len(cs_sub) == 1
+
+    # All curves empty above 10,000 rpm -> empty CurveSet
+    m1 = np.array(df_h40.loc[1, "converged_mask"], dtype=bool)
+    m1[gt_10k] = False
+    df_h40.at[1, "converged_mask"] = m1.tolist()
+    p_empty = tmp_path / "h40_empty.parquet"
+    df_h40.to_parquet(p_empty, index=False)
+    cs_empty = load_h40(path=p_empty)
+    cs_empty.validate()
+    assert len(cs_empty) == 0
 
 
 def test_load_rc6_and_pair_fuel_rows() -> None:
