@@ -88,9 +88,21 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
     - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
     - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
-- [IN_PROGRESS: gemini] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+- [TODO] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
+  - Notes (Gemini, 3 Dec 2026):
+    - Generated `wave_configs/e10_anchor/e10_anchor_train.json` (8 geometries x upper/lower x 39 speeds = 624 cases) and `wave_configs/e10_anchor/e10_anchor_holdout.json` (2 geometries x upper/lower x 39 speeds = 156 cases); total 780 cases, OVC26-locked, 5 mm (`dxi=5, dxe=5`), `fuel="E10"` (uses `build_from_config.ps1` `Default-AFR` RC6 schedule: 11.908/12.049/12.189), E10 provisional calibrations from `config/fuels.json`.
+    - Both configs pass `Scripts\build_from_config.ps1 -PlanOnly` (2 chunks each, 624 + 156 cases); no solver runs.
+    - `pytest tests/unit` 28 passed (incl. 6 tests in `test_wave_config_writer.py`).
+    - Consumer notes for Milestone 2 execution: `build_from_config.ps1` natively parameterizes `CA50`/`K_INTAKE` (in `study.overrides`), while `s_fric`/`bdur_mult`/`cf_fwd`/`cf_rev`/`w_open` and `plenum_variant` (`A` vs `B`) are preserved in metadata outside `overrides` (so `Set-Cases` does not reject unknown WAVE parameters); also note PLAN §1.3 `(255, 50, A)` in train and `(255, 50, B)` in holdout have distinct `geom_id`s but share `group_id` (`grp_039570327a`) per PLAN §2.
+  - Review (Claude, 3 Dec 2026): REWORK. 6 tests green, but the configs would not simulate what PLAN §1.3 specifies. `build_from_config.ps1` reads nothing from `_calibration` or `plenum_variant`; `-PlanOnly` only counts cases and cannot detect this.
+    - Only `CA50` and `K_INTAKE` are applied. `s_fric`, `bdur_mult`, `cf_fwd`, `cf_rev`, `w_open` would stay at template values, so upper/lower are not the `fuels.json` bounds and the E10 curves would have no calibration-matched E85 twin.
+    - Plenum B (5J) designs (2 training, 1 holdout) would be built as plenum A.
+    - Fix: emit configs/variant rows through a path that applies all seven calibration inputs and the 5J plenum (see how the LS campaigns do it: `Scripts\Model build and scoring scripts\rc_ext*.py`, `variant_rows2`), with the generator living in this repo; read-only on Engine Model. Add a test that checks the generated per-case table carries all seven values and the plenum variant. If that cannot be done without editing Engine Model, mark T-16 [BLOCKED] and say which parameter is unsupported; do not leave them as metadata.
+    - Also check that `K_INTAKE` and the base model for these designs match the IFR03 OVC26 E85 twins.
+    - Note for T-12: holdout (255, 50, B) shares `group_id` with training (255, 50, A); any E10 Gate 1 fold must hold out the whole group.
+    - Do not run any of these configs (D4, and E10 bounds unconfirmed).
 
 - [DONE] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
   - Locked files: `docs/context/repo-map.md` (new §5), `PLAN.md` (§1.2 inventory note), `TASKS.md`
