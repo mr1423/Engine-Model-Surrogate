@@ -163,8 +163,25 @@ class SupportModel:
         self.d99 = float(np.percentile(loo, 99))
         self.center, self.precision = self._moments(X)
         self.hull_points = np.unique(self._hull_xy(X_design), axis=0)
-        self._hull = Delaunay(self.hull_points)
+        self._hull = self._triangulate(self.hull_points)
         return self
+
+    @staticmethod
+    def _triangulate(points: np.ndarray) -> Delaunay | None:
+        """None when the points are collinear (possible in a training fold)."""
+        if len(points) < 3 or np.linalg.matrix_rank(points - points[0], tol=1e-9) < 2:
+            return None
+        return Delaunay(points)
+
+    def _inside_hull(self, xy: np.ndarray) -> np.ndarray:
+        if self._hull is not None:
+            return self._hull.find_simplex(xy, tol=1e-9) >= 0
+        # Degenerate hull: the supported set is the segment between the extreme points.
+        p0 = self.hull_points[0]
+        direction = self.hull_points[-1] - p0
+        norm2 = float(direction @ direction)
+        s = np.clip((xy - p0) @ direction / norm2, 0.0, 1.0) if norm2 > 0 else np.zeros(len(xy))
+        return np.linalg.norm(xy - p0 - s[:, None] * direction, axis=1) <= 1e-6
 
     def mahalanobis(self, X_design: np.ndarray, X_cat: np.ndarray) -> np.ndarray:
         if self.center is None:
@@ -182,8 +199,7 @@ class SupportModel:
         for i, name in enumerate(c.DESIGN_COLS):
             lo, hi = c.SUPPORT_5MM[name]
             out |= (X_design[:, i] < lo - 1e-6) | (X_design[:, i] > hi + 1e-6)
-        assert self._hull is not None
-        out |= self._hull.find_simplex(self._hull_xy(X_design), tol=1e-9) < 0
+        out |= ~self._inside_hull(self._hull_xy(X_design))
         alt = np.asarray(fuels).astype(str) != BASE_FUEL
         if rc6_calib_range is None:
             out |= alt
@@ -208,7 +224,7 @@ class SupportModel:
         obj.center, obj.precision = np.array(d["center"]), np.array(d["precision"])
         obj.d99 = float(d["d99"])
         obj.hull_points = np.array(d["hull_points"])
-        obj._hull = Delaunay(obj.hull_points)
+        obj._hull = cls._triangulate(obj.hull_points)
         return obj
 
 

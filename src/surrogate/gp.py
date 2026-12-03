@@ -270,7 +270,7 @@ class MultiFidelityGP:
     def __init__(self, cfg: c.TrainConfig = c.TrainConfig(), device: str | torch.device = "cpu") -> None:
         self.cfg = cfg
         self.device = torch.device(device)
-        self.low: list[LowFidelityGP] = []
+        self.low: list[LowFidelityGP | None] = []
         self.delta: list[DeltaGP] = []
         self.scale: np.ndarray | None = None  # (K,) coefficient std shared by both fidelities
 
@@ -287,8 +287,8 @@ class MultiFidelityGP:
         coeff25, coeff5 = np.asarray(coeff25, np.float64), np.asarray(coeff5, np.float64)
         if coeff25.ndim != 2 or coeff5.ndim != 2 or coeff25.shape[1] != coeff5.shape[1]:
             raise ValueError("coeff25 and coeff5 must be (N, K) with the same K")
-        if len(coeff25) < 2 or len(coeff5) < 2:
-            raise ValueError("need at least 2 rows at each fidelity")
+        if len(coeff5) < 2 or len(coeff25) == 1:
+            raise ValueError("need at least 2 rows at 5 mm, and 0 or at least 2 at 25 mm")
         for name, arr in (("calib25", calib25), ("coeff25", coeff25), ("design5", design5),
                           ("calib5", calib5), ("coeff5", coeff5)):
             if not np.isfinite(arr).all():
@@ -298,18 +298,29 @@ class MultiFidelityGP:
         scale = np.concatenate([coeff25, coeff5]).std(axis=0)
         self.scale = np.where(scale > 1e-12, scale, 1.0)
         torch.manual_seed(self.cfg.seed)
+        has_low = len(coeff25) > 0  # a fold may hold out every 25 mm geometry
         c25, g25 = self._t(calib25), self._t(geom25, torch.int64)
         d5, c5, s5 = self._t(design5), self._t(calib5), self._t(slice5, torch.int64)
         self.low, self.delta = [], []
         for k in range(coeff5.shape[1]):
-            low = LowFidelityGP(self.cfg).fit(c25, self._t(coeff25[:, k] / self.scale[k]), g25,
-                                              self._t(noise25[:, k]))
-            m, v = low.predict(c5)
+            low = None
+            if has_low:
+                low = LowFidelityGP(self.cfg).fit(c25, self._t(coeff25[:, k] / self.scale[k]), g25,
+                                                  self._t(noise25[:, k]))
+            m, v = self._low_predict(low, c5)
             delta = DeltaGP(self.cfg).fit(d5, c5, s5, self._t(coeff5[:, k] / self.scale[k]), m, v,
                                           self._t(noise5[:, k]))
             self.low.append(low)
             self.delta.append(delta)
         return self
+
+    @staticmethod
+    def _low_predict(low: LowFidelityGP | None, calib: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Without 25 mm data: zero mean and variance to the 5 mm GP."""
+        if low is None:
+            zero = torch.zeros(calib.shape[0], dtype=calib.dtype, device=calib.device)
+            return zero, zero.clone()
+        return low.predict(calib)
 
     def predict(self, design: np.ndarray, calib: np.ndarray, slices: np.ndarray,
                 fidelity_25: np.ndarray) -> dict[str, np.ndarray]:
@@ -324,12 +335,14 @@ class MultiFidelityGP:
         d, cal, s = self._t(design), self._t(calib), self._t(slices, torch.int64)
         out = {key: np.zeros((n, k)) for key in ("mean", "var", "noise")}
         for i, (low, delta) in enumerate(zip(self.low, self.delta)):
-            m25, v25 = low.predict(cal)
+            if low is None and is25.any():
+                raise ValueError("25 mm prediction requested from a model fitted without 25 mm rows")
+            m25, v25 = self._low_predict(low, cal)
             m5, v5 = delta.predict(d, cal, s, m25, v25)
             sc = self.scale[i]
             out["mean"][:, i] = np.where(is25, m25.cpu().numpy(), m5.cpu().numpy()) * sc
             out["var"][:, i] = np.where(is25, v25.cpu().numpy(), v5.cpu().numpy()) * sc**2
-            out["noise"][:, i] = np.where(is25, low.noise_variance, delta.noise_variance) * sc**2
+            out["noise"][:, i] = np.where(is25, 0.0 if low is None else low.noise_variance, delta.noise_variance) * sc**2
         return out
 
     @property
@@ -339,7 +352,8 @@ class MultiFidelityGP:
     def mode_state(self, k: int) -> dict[str, Any]:
         """Serializable state of mode ``k`` (one file per mode)."""
         assert self.scale is not None
-        return {"low": self.low[k].state(), "delta": self.delta[k].state(), "scale": float(self.scale[k])}
+        low = self.low[k]
+        return {"low": None if low is None else low.state(), "delta": self.delta[k].state(), "scale": float(self.scale[k])}
 
     @classmethod
     def from_mode_states(cls, states: list[dict[str, Any]], cfg: c.TrainConfig = c.TrainConfig(),
@@ -347,8 +361,10 @@ class MultiFidelityGP:
         obj = cls(cfg, device)
         obj.scale = np.array([s["scale"] for s in states], dtype=np.float64)
         for s in states:
-            low, delta = LowFidelityGP(cfg), DeltaGP(cfg)
-            low.load_state(s["low"], obj.device)
+            low, delta = None, DeltaGP(cfg)
+            if s["low"] is not None:
+                low = LowFidelityGP(cfg)
+                low.load_state(s["low"], obj.device)
             delta.load_state(s["delta"], obj.device)
             obj.low.append(low)
             obj.delta.append(delta)

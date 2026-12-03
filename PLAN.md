@@ -143,6 +143,13 @@ Grouped LightGBM on Method B; disagreement flag at `|GP - MLP| > 0.12 kW` (7,000
 ### 7.8 Training stability
 `hw_guard.assert_gpu_safe` before device choice; fixed seeds; deterministic algorithms; AdamW, cosine lr, clip 1.0, grouped early stopping (patience 200); abort on any non-finite loss.
 
+**T-10 notes (choices where the sections above were silent or are deviated from):**
+- `L_PRI` is pinned to 230 mm in model inputs and prior; rows with another value are excluded from training.
+- H40 is a per-speed additive correction above 10,000 rpm fitted on LS2 minus twin pairs, not a coregionalized GP slice (deviation from §7.2).
+- Targets are centred per speed with one scalar std; mean, std and basis come from 5 mm rows. Sparse curves get MAP coefficients; 25 mm rows with fewer than 5 points are dropped from the GP.
+- RC6 rows are used by the fuel head and MLP, not the GP. `calib_bound` upper/lower is read from `config\fuels.json`. Inference runs on the CPU; training uses 4 CPU threads when on the CPU.
+- A training fold may hold out every 25 mm geometry (5 mm GP then has no low-fidelity mean) or leave a collinear support hull (segment check instead).
+
 ## 8. Validation (`04_validate.py`)
 - Outer grouped K-fold over `group_id`; everything refit inside each fold.
 - Gates 1 to 5 and literature audit per `TEST_INFRA.md`. Results are reported **per fuel**: E85 gated; E10 reported as `not_validated` with the RC6 paired-difference cross-validation error (leave-one-calibration-out) as the only E10 metric until the anchor sweep exists.

@@ -65,9 +65,13 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - For T-10: H40 curves are observed above 10,000 rpm only, so their basis coefficients are weakly determined; check e2e T1-F6-04 explicitly.
     - Interfaces: `gp.MultiFidelityGP` (+ `coefficient_noise_scale`, `decode_prediction`), `fuel.FuelTransfer` (+ `leave_one_calibration_out`: RC6 error torque 0.51 Nm, PCP 0.06 bar), `ensemble.build_ensemble` / `row_weights` / `bootstrap_weights` / `MethodBSanity` / `disagreement` (scalar Method B difference), `conformal.ConformalCalibrator` / `SupportModel` / `fuel_validated` / `pcp_exceedance_probability`.
     - Choices where PLAN was silent: 5 mm fit adds `rho_prior^2 var25` to noise (fitted rho collapsed to 0 otherwise); trunk sees E85 reference fuel descriptors so only the fuel head sees fuel; fuel GP drops never-varied calibration inputs, while the `extrapolated` flag stays strict over all seven, so both `fuels.json` E10 calibrations are flagged extrapolated; E10 airflow delta sd = half the prior difference.
-- [IN_PROGRESS: claude] **T-10** (`owner: claude`) — Training loop and stability (PLAN §7.8), `fit_fold`, `fit_all`, manifest, `Surrogate.predict`, `03_train_models.py` train and `--predict` CLI.
+- [DONE] **T-10** (`owner: claude`) — Training loop and stability (PLAN §7.8), `fit_fold`, `fit_all`, manifest, `Surrogate.predict`, `03_train_models.py` train and `--predict` CLI.
   - Locked files: `src/surrogate/train.py`, `src/surrogate/predict.py`, `src/03_train_models.py`, `models/`
   - Depends: T-04, T-05, T-06, T-09
+  - Notes (3 Dec 2026, full training on CPU while WAVE ran; 1,254 curves, 5 x 172,805-parameter members; choices in PLAN §7.8 "T-10 notes"): unit tests green excluding T-16's in-progress file; model e2e (F6, F7, F8, T3-01, T3-06) 30 passed, 4 failed. Done as implemented; the 4 failures are open, thresholds unchanged:
+    - `t1_f6_01`, `t1_f6_02`, `t3_06`: require `svd_k == 8` and energy > 0.9996; measured 0.9900 at K=8 (see T-08 / T-09 risk). **Needs user decision.**
+    - `t1_f8_03`: requires 7-12k 2nd difference < 0.50 kW; predicted max 2.2. None of the 39 complete 5 mm truth curves meets 0.50 (median 0.8, p90 1.4), so the threshold conflicts with the data. The prediction is nevertheless rougher than the typical truth curve, and the post-11,500 step rise reaches 0.36 kW on some test rows (limit 0.10). **Needs user decision.**
+    - For T-12: Gate 1 is still expected to fail (T-09 holdout 0.81-0.86 kW against 0.15).
 - [DONE] **T-11** (`owner: gemini`) — Metrics and plots, all reporting per fuel: band RMSE, pairwise Method B RMSE (`scoring.score_curve`), Spearman, coverage; per-band error and coverage plots. Tests against hand-computed values.
   - Locked files: `src/surrogate/metrics.py`, `src/surrogate/plots.py`, `tests/unit/test_metrics.py`
   - Depends: T-03
@@ -88,7 +92,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
     - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
     - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
-- [TODO] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+- [IN_PROGRESS: gemini] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
   - Notes (Gemini, 3 Dec 2026):
