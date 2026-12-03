@@ -1,0 +1,348 @@
+{
+  "schema_version": "1.0.0",
+  "rpm_grid": [
+    4000,
+    4250,
+    4500,
+    4750,
+    5000,
+    5250,
+    5500,
+    5750,
+    6000,
+    6250,
+    6500,
+    6750,
+    7000,
+    7250,
+    7500,
+    7750,
+    8000,
+    8250,
+    8500,
+    8750,
+    9000,
+    9250,
+    9500,
+    9750,
+    10000,
+    10250,
+    10500,
+    10750,
+    11000,
+    11250,
+    11500,
+    11750,
+    12000,
+    12250,
+    12500,
+    12750,
+    13000,
+    13250,
+    13500
+  ],
+  "peak_band_250rpm": [
+    9250,
+    10750
+  ],
+  "total_long_rows": 37281,
+  "total_wide_curves": 2395,
+  "train_eligible_5mm_rows": 7548,
+  "train_eligible_25mm_rows": 11584,
+  "train_eligible_5mm_curves": 231,
+  "train_eligible_25mm_curves": 1000,
+  "per_dataset": {
+    "RC5": {
+      "dataset": "RC5",
+      "mesh_mm": 5,
+      "total_rows": 1872,
+      "ifr03_rows": 1872,
+      "non_ifr03_rows": 0,
+      "converged_rows": 1772,
+      "unconverged_rows": 100,
+      "class_a_rows": 95,
+      "class_b_rows": 5,
+      "ovc26_compliant_rows": 0,
+      "train_eligible_rows": 0,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "RC5 audit: 144 files, 1872 cases, 37008 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 69
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "RC5B": {
+      "dataset": "RC5B",
+      "mesh_mm": 5,
+      "total_rows": 3159,
+      "ifr03_rows": 3159,
+      "non_ifr03_rows": 0,
+      "converged_rows": 2889,
+      "unconverged_rows": 270,
+      "class_a_rows": 252,
+      "class_b_rows": 18,
+      "ovc26_compliant_rows": 3159,
+      "train_eligible_rows": 2889,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "RC5B audit: 81 files, 3159 cases, 52407 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 77
+      },
+      "disk_convergence_csv_mismatches": 25
+    },
+    "LS1A": {
+      "dataset": "LS1A",
+      "mesh_mm": 5,
+      "total_rows": 1755,
+      "ifr03_rows": 1755,
+      "non_ifr03_rows": 0,
+      "converged_rows": 1565,
+      "unconverged_rows": 190,
+      "class_a_rows": 183,
+      "class_b_rows": 7,
+      "ovc26_compliant_rows": 1755,
+      "train_eligible_rows": 1565,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "LS1A audit: 45 files, 1755 cases, 29115 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 44
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "LS1B": {
+      "dataset": "LS1B",
+      "mesh_mm": 5,
+      "total_rows": 1755,
+      "ifr03_rows": 1755,
+      "non_ifr03_rows": 0,
+      "converged_rows": 1598,
+      "unconverged_rows": 157,
+      "class_a_rows": 157,
+      "class_b_rows": 0,
+      "ovc26_compliant_rows": 1755,
+      "train_eligible_rows": 1598,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "LS1B audit: 45 files, 1755 cases, 30105 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 43
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "LS2": {
+      "dataset": "LS2",
+      "mesh_mm": 5,
+      "total_rows": 560,
+      "ifr03_rows": 560,
+      "non_ifr03_rows": 0,
+      "converged_rows": 504,
+      "unconverged_rows": 56,
+      "class_a_rows": 55,
+      "class_b_rows": 1,
+      "ovc26_compliant_rows": 280,
+      "train_eligible_rows": 0,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "LS2 audit: 20 files, 560 cases, 10560 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 19
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "LS3": {
+      "dataset": "LS3",
+      "mesh_mm": 5,
+      "total_rows": 1680,
+      "ifr03_rows": 1680,
+      "non_ifr03_rows": 0,
+      "converged_rows": 1496,
+      "unconverged_rows": 184,
+      "class_a_rows": 178,
+      "class_b_rows": 6,
+      "ovc26_compliant_rows": 1680,
+      "train_eligible_rows": 1496,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "LS3 audit: 60 files, 1680 cases, 29580 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 58
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "RC4B": {
+      "dataset": "RC4B",
+      "mesh_mm": 25,
+      "total_rows": 13250,
+      "ifr03_rows": 6000,
+      "non_ifr03_rows": 7250,
+      "converged_rows": 12823,
+      "unconverged_rows": 427,
+      "class_a_rows": 407,
+      "class_b_rows": 20,
+      "ovc26_compliant_rows": 6000,
+      "train_eligible_rows": 5801,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "RC4B audit: 750 files, 13250 cases, 161000 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 328
+      },
+      "disk_convergence_csv_mismatches": 0
+    },
+    "RC4C": {
+      "dataset": "RC4C",
+      "mesh_mm": 25,
+      "total_rows": 13250,
+      "ifr03_rows": 6000,
+      "non_ifr03_rows": 7250,
+      "converged_rows": 12787,
+      "unconverged_rows": 463,
+      "class_a_rows": 425,
+      "class_b_rows": 38,
+      "ovc26_compliant_rows": 6000,
+      "train_eligible_rows": 5783,
+      "stripped_columns": [
+        "EGT_COLLECTOR_OUT",
+        "EGT_PRIMARY_OUT_1",
+        "EGT_PRIMARY_OUT_2",
+        "TEXH",
+        "TW_EXH_PORT",
+        "TW_EXH_PORT_MERGE",
+        "TW_INTAKE_PORT",
+        "TW_INTAKE_PORT_SPLIT",
+        "TW_PLENUM"
+      ],
+      "audit_txt": {
+        "present": true,
+        "failures": 0,
+        "summary_line": "RC4C audit: 750 files, 13250 cases, 161250 checks, 0 failures"
+      },
+      "log_resolution": {
+        "run_plan": 349
+      },
+      "disk_convergence_csv_mismatches": 0
+    }
+  },
+  "hygiene": {
+    "stripped_columns": [
+      "EGT_COLLECTOR_OUT",
+      "EGT_PRIMARY_OUT_1",
+      "EGT_PRIMARY_OUT_2",
+      "TEXH",
+      "TW_EXH_PORT",
+      "TW_EXH_PORT_MERGE",
+      "TW_INTAKE_PORT",
+      "TW_INTAKE_PORT_SPLIT",
+      "TW_PLENUM"
+    ],
+    "leaked_egt_tw_texh_cols": 0,
+    "non_ovc26_in_train_eligible": 0,
+    "class_b_in_train_eligible": 0,
+    "unconverged_in_train_eligible": 0,
+    "non_ifr03_in_train_eligible": 0,
+    "h40_taper_in_train_eligible": 0,
+    "rc5_in_train_eligible": 0,
+    "ls2_in_train_eligible": 0,
+    "mesh_5mm_25mm_disjoint": true,
+    "ls2_le10k_vs_ls1a_max_bpow_diff_kw": 0.0
+  },
+  "log_resolution_notes": {
+    "method": "<ID> run plan.csv exact path resolution (fallback to largest non-stub glob only if absent)",
+    "ls3_note": "Avoids 55 orphaned 3,072 B MAX_PATH error-stub logs in LS3 (yields 178 Class A / 6 Class B instead of 93 A / 91 B).",
+    "rc5b_note": "Avoids 12 truncated earlier q* logs in RC5B (yields 252 Class A / 18 Class B from r16_q* logs vs 227 A / 43 B in stale RC5B convergence classes.csv)."
+  }
+}

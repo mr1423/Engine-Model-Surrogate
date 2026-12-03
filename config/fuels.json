@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "E85": {
+    "status": "from_data",
+    "descriptors": {
+      "ethanol_mass_frac": 0.85,
+      "lhv_mj_per_kg": 29.26,
+      "stoich_afr": 9.7879,
+      "afr_nominal": 8.5,
+      "wave_fuel": "E85.fue (built-in)"
+    },
+    "calib": {
+      "upper": {
+        "variant": "C037",
+        "s_fric": -0.3528,
+        "bdur_mult": 1.0817,
+        "ca50": 12.3159,
+        "cf_fwd": 0.7651,
+        "cf_rev": 0.7537,
+        "w_open": 1.1104,
+        "K_INTAKE": 0.9281
+      },
+      "lower": {
+        "variant": "C230",
+        "s_fric": -0.568,
+        "bdur_mult": 1.0143,
+        "ca50": 6.6503,
+        "cf_fwd": 0.8443,
+        "cf_rev": 0.603,
+        "w_open": 1.3481,
+        "K_INTAKE": 0.4952
+      }
+    },
+    "lower_corners": {
+      "C199": {
+        "variant": "C199",
+        "s_fric": -0.2792,
+        "bdur_mult": 1.3179,
+        "ca50": 10.9892,
+        "cf_fwd": 0.6866,
+        "cf_rev": 0.8906,
+        "w_open": 1.0796,
+        "K_INTAKE": 0.1836
+      },
+      "C230": {
+        "variant": "C230",
+        "s_fric": -0.568,
+        "bdur_mult": 1.0143,
+        "ca50": 6.6503,
+        "cf_fwd": 0.8443,
+        "cf_rev": 0.603,
+        "w_open": 1.3481,
+        "K_INTAKE": 0.4952
+      },
+      "C246": {
+        "variant": "C246",
+        "s_fric": -0.3001,
+        "bdur_mult": 1.2092,
+        "ca50": 13.0683,
+        "cf_fwd": 0.8825,
+        "cf_rev": 0.6158,
+        "w_open": 1.445,
+        "K_INTAKE": 0.0718
+      }
+    },
+    "lower_by_plenum_and_runner": {
+      "A|215": "C246",
+      "A|235": "C230",
+      "A|255": "C230",
+      "A|275": "C230",
+      "A|295": "C199",
+      "B|215": "C230",
+      "B|235": "C246",
+      "B|255": "C246",
+      "B|275": "C199",
+      "B|295": "C199"
+    },
+    "lower_policy": "use lower_by_plenum_and_runner when the key exists; otherwise worst of lower_corners",
+    "source": "LS1A, LS1B, LS3 train_eligible rows of data/ovc26_curves_wide.parquet"
+  },
+  "E10": {
+    "status": "provisional_placeholder",
+    "needs_user_confirmation": true,
+    "descriptors": {
+      "ethanol_mass_frac": 0.1059,
+      "lhv_mj_per_kg": 41.45,
+      "stoich_afr": 14.0,
+      "afr_nominal": 12.189,
+      "wave_fuel": "E10.fue (project)"
+    },
+    "calib": {
+      "upper": {
+        "s_fric": -0.3528,
+        "bdur_mult": 1.0,
+        "ca50": 8.0,
+        "cf_fwd": 0.7651,
+        "cf_rev": 0.7537,
+        "w_open": 1.1104,
+        "K_INTAKE": 0.9281,
+        "variant": "E10-from-C037"
+      },
+      "lower": {
+        "s_fric": -0.568,
+        "bdur_mult": 1.3,
+        "ca50": 14.0,
+        "cf_fwd": 0.8443,
+        "cf_rev": 0.603,
+        "w_open": 1.3481,
+        "K_INTAKE": 0.4952,
+        "variant": "E10-from-C230"
+      }
+    },
+    "rc6_tested_range": {
+      "ca50": [
+        8.0,
+        14.0
+      ],
+      "bdur_mult": [
+        1.0,
+        1.3
+      ],
+      "speed_rpm": [
+        7000,
+        12000
+      ]
+    },
+    "basis": "NOT knock-limited. RC6 knock intensity is 0.0 at every converged case for both fuels (CA50 8, 11, 14; BDUR 1.0, 1.3), so no knock limit can be derived. ca50 and bdur_mult bracket the RC6 tested envelope; the other calibration inputs are copied from E85."
+  }
+}

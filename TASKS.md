@@ -1,0 +1,84 @@
+# Active Sprint Board
+
+## Architecture Status
+- Spec file: `PLAN.md` (Status: APPROVED, 3 Dec 2026, revision 2: dual fuel E85 + E10)
+- Context map: `docs/context/repo-map.md` (Status: READY)
+- Milestone 1: trained and validated surrogate for E85 with an E10 fuel-transfer head (`02`, `03`, `04`), plus E10 anchor-sweep configs (not run). Screening, `06`, `07`, README, governance and live WAVE runs are Milestone 2.
+
+## Task Queue
+<!-- Statuses: [TODO] | [IN_PROGRESS: claude/gemini] | [READY_FOR_REVIEW] | [DONE] -->
+
+- [DONE] **T-01** (`owner: gemini`) — Map current Antigravity workspace structure, engine model input/output interfaces, data schemas, and dependencies into `docs/context/repo-map.md` using `local-files` (`qwen2.5-coder:7b`) for `<350`-line file summaries.
+  - Locked files: `docs/context/repo-map.md`
+- [DONE] **T-02** (`owner: claude`) — Read `docs/context/repo-map.md` (and `TEST_INFRA.md`), write `PLAN.md` defining the surrogate architecture, physics constraints, CLI/module contracts (`02`–`07`), and validation gates, and split Milestone 1 / pipeline implementation tasks below (`owner: claude` vs `owner: gemini`).
+  - Locked files: `PLAN.md`, `TASKS.md`
+  - Notes: fuel data check done (PLAN §1.2): no 5 mm E10 data; E10 = RC6 only (6 paired curves, 1 geometry, 25 mm, provisional).
+
+### Milestone 1
+
+Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in parallel with Claude T-07, T-08, T-15.
+
+- [DONE] **T-03** (`owner: claude`) — Update `contracts.py` (first version written 3 Dec): add `X_fuel`, `FUELS` descriptors (E85, E10), fuel bounds in `INPUT_BOUNDS`, per-target masks, `fuel` id column, `Prediction.fuel_validated`, per-fuel LHV and AFR. Frozen once DONE.
+  - Locked files: `src/surrogate/__init__.py`, `src/surrogate/contracts.py`
+  - Depends: none
+  - Notes for T-04 / T-06 / T-11 (3 Dec 2026):
+    - `CurveSet.mask` is now a **dict per target** (same keys as `Y`); `validate()` requires NaN exactly where the mask is False. `ids` needs `ID_COLS` incl. `fuel`.
+    - Build `X_fuel` with `contracts.fuel_descriptors(fuel, afr)`; for RC6 E10 use the curve-mean AFR of its schedule.
+    - Use `make_geom_id` / `make_group_id`, `DATA_WIDE`, `RC6_RESULTS_CSV`, `RC6_VARIANTS_CSV` from contracts; do not redefine.
+    - Constants: E85 stoich 9.7879 (WAVE's own, from AFR/LAMBDA), LHV 29.26 MJ/kg (derived); E10 ethanol 0.1059, LHV 41.45, stoich 14.0 (docs say 13.96 / 14.01).
+    - Verified on real data: `CurveSet` of 1,231 E85 curves validates; subset works; bad mask raises; RC6 paths exist; 5 mm E85 eta 7-12k in [0.268, 0.344].
+- [TODO] **T-04** (`owner: gemini`) — Dataset loaders: `load_curves`, `load_h40`, `load_rc6` (RC6 `all cases.csv` + `study variants.csv`, read-only from Engine Model), `pair_fuel_rows`. Use `make_geom_id` / `make_group_id` from contracts. Tests: `CurveSet.validate()` passes; no `train_eligible=False` rows in `load_curves`; zero EGT/TW/TEXH columns; 1J/5J share `group_id`; RC6 E85/E10 rows pair 1:1 (90 points each fuel); RC6 airflow fully masked.
+  - Locked files: `src/surrogate/data.py`, `tests/unit/test_data.py`
+  - Depends: T-03
+  - Review (Claude, 3 Dec 2026): REWORK, one defect. 11 tests with T-06 pass; counts, ids, RC6 pairing, masks OK.
+    - `load_h40` returns all LS2 speeds: 254 of its 504 valid torque points are at <= 10,000 rpm. PLAN §1 / §10 require LS2 **above 10,000 rpm only** (the rest duplicate LS1 exactly and would be double-counted in the H40 slice).
+    - Fix: in `load_h40`, set `mask[t]=False` and `Y[t]=NaN` for every target where `rpm <= 10000`; drop curves left with no valid point.
+    - Add test: no True in any `load_h40().mask[t][:, rpm <= 10000]`, and torque valid count is 250.
+    - No change needed, for information: RC6 `facts` has no friction / cf / woschni, so your defaults (`s_fric=0`, `cf=1`, `w_open=1`) are assumptions; Claude carries them into T-09 / T-15.
+- [TODO] **T-05** (`owner: gemini`) — Splits: `grouped_kfold`, `leave_runner_out`, `bore_extrapolation` (PLAN §2). Tests: no `group_id` on both sides, held groups removed at both fidelities and both fuels, deterministic, each group held once.
+  - Locked files: `src/surrogate/splits.py`, `tests/unit/test_splits.py`
+  - Depends: T-03, T-04
+- [DONE] **T-06** (`owner: gemini`) — Normalization: `InputScaler` (fixed bounds incl. fuel descriptors), `TargetScaler` (per speed, masked, training rows only, JSON). Tests: round-trip 1e-12, NaN-safe, ignores masked points.
+  - Locked files: `src/surrogate/normalize.py`, `tests/unit/test_normalize.py`
+  - Depends: T-03
+  - Review (Claude, 3 Dec 2026): accepted, tests green. Consumer notes: method is `inverse_transform`; `std_floor` default 1e-6, so training code (T-10) must not feed speeds observed in fewer than 2 training rows into the loss.
+- [DONE] **T-07** (`owner: claude`) — Physics features and fuel-aware analytical prior (PLAN §6), `02_features.py` CLI.
+  - Locked files: `src/surrogate/physics.py`, `src/02_features.py`
+  - Depends: T-03
+  - Notes (3 Dec 2026): 22/22 e2e tests for F4, F5, T3-04, T3-05 pass; CLI run on 1,231 eligible rows. Feature input uses data-file units (`PLEN_VOL` mm^3, not the litres in `X_design`). The prior is zero-parameter and biased low on E85 5/25 mm data, 7-12k: torque -7.2 Nm (rms 8.1), air -25 kg/h, PCP -17 bar. Deliberately not tuned; the residual model must carry the offset (per-speed standardization removes its mean).
+- [DONE] **T-08** (`owner: claude`) — Masked weighted SVD basis and loss terms (PLAN §7.1, §7.6).
+  - Locked files: `src/surrogate/basis.py`, `src/surrogate/losses.py`
+  - Depends: T-03
+  - Notes (3 Dec 2026): 6 temporary checks green (low-rank recovery with missing data, gradcheck on NLL / slope / eta / choke, NaN targets give finite gradients, abort on non-finite loss); permanent tests are T-13.
+  - **OPEN RISK for T-10 (needs user decision):** K=8 on 5 mm torque residuals gives energy 0.987 to 0.990, below the 0.9996 contract (`TEST_INFRA.md`, e2e manifest test), and its *training* reconstruction RMSE at 7-10.5k is 0.13 to 0.155 kW, already about the whole Gate 1 budget (0.15). K=12: energy 0.9983-0.9986, 0.045 kW. K=16: 0.9995-0.9997, 0.02-0.025 kW. Only K=16 on unstandardized (centred) residuals clears 0.9996. `CurveBasis(k=...)` takes any K; `contracts.SVD_K` is unchanged.
+- [TODO] **T-09** (`owner: claude`) — Multi-fidelity GP, fuel transfer head, MLP ensemble with fuel head, conformal, support and `fuel_validated` flags (PLAN §7.2 to §7.5, §7.7).
+  - Locked files: `src/surrogate/gp.py`, `src/surrogate/fuel.py`, `src/surrogate/ensemble.py`, `src/surrogate/conformal.py`
+  - Depends: T-07, T-08, T-15
+- [TODO] **T-10** (`owner: claude`) — Training loop and stability (PLAN §7.8), `fit_fold`, `fit_all`, manifest, `Surrogate.predict`, `03_train_models.py` train and `--predict` CLI.
+  - Locked files: `src/surrogate/train.py`, `src/surrogate/predict.py`, `src/03_train_models.py`, `models/`
+  - Depends: T-04, T-05, T-06, T-09
+- [TODO] **T-11** (`owner: gemini`) — Metrics and plots, all reporting per fuel: band RMSE, pairwise Method B RMSE (`scoring.score_curve`), Spearman, coverage; per-band error and coverage plots. Tests against hand-computed values.
+  - Locked files: `src/surrogate/metrics.py`, `src/surrogate/plots.py`, `tests/unit/test_metrics.py`
+  - Depends: T-03
+- [TODO] **T-12** (`owner: gemini`) — `04_validate.py`: outer grouped folds via `train.fit_fold`, Gates 1 to 5 per fuel (E10 `not_validated` plus RC6 leave-one-calibration-out error), literature audit, `reports/validation_metrics.json` and reports per `TEST_INFRA.md` §3.2 item 6.
+  - Locked files: `src/04_validate.py`, `reports/validation_metrics.json`, `reports/validation_gate_report.md`, `reports/literature_audit.md`, `reports/plots/`
+  - Depends: T-10, T-11
+- [TODO] **T-13** (`owner: gemini`) — Unit tests for Claude modules against PLAN §10: power identity 1e-9, choke cap, prior finite for 46 geometries and both fuels, SVD energy, losses zero inside bounds, GP rho finite, fuel head reverts to prior outside RC6 range, `predict` shapes (N, 39), E10 rows `fuel_validated=False`. Plus `tests/test_m2_physics.py`, `tests/test_m3_models.py`.
+  - Locked files: `tests/unit/test_physics.py`, `tests/unit/test_basis.py`, `tests/unit/test_losses.py`, `tests/unit/test_gp.py`, `tests/unit/test_fuel.py`, `tests/test_m2_physics.py`, `tests/test_m3_models.py`
+  - Depends: T-07, T-08 (interfaces); run after T-10
+- [TODO] **T-14** (`owner: claude`) — Final diff review of T-04 to T-16: leakage across fidelity and fuel, in-fold fitting, numerical stability, PLAN adherence; run `pytest tests` and list expected e2e failures.
+  - Locked files: none (review)
+  - Depends: all above
+- [DONE] **T-15** (`owner: claude`) — `config/fuels.json`: descriptors for E85 and E10; E85 upper/lower calibrations from LS1/LS3; E10 `ca50` / `bdur_mult` bounds from RC6 knock intensity (knock-limited CA50), marked provisional for user confirmation.
+  - Locked files: `config/fuels.json`
+  - Depends: T-03
+  - Notes (3 Dec 2026): validated against data and `INPUT_BOUNDS`; 11 unit tests green.
+    - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
+    - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
+    - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
+- [TODO] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+  - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
+  - Depends: T-03, T-15
+
+### Milestone 2 (not assigned yet)
+`05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.
