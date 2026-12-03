@@ -1,0 +1,21 @@
+﻿# Agent local configs & caches
+.claude/settings.local.json
+.gemini/
+.agents/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Virtual environments
+.venv/
+venv/
+
+# Large surrogate artifacts & raw datasets
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.parquet
+*.sqlite
+*.db
