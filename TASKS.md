@@ -152,3 +152,8 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
 
 ### Milestone 2 (not assigned yet)
 `05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.
+
+- [IN_PROGRESS: claude] **T-18** (`owner: claude`) — Two-stage screening (PLAN §9, `TEST_INFRA.md` §3.2 item 7): gate lock, Sobol 250k-500k candidates with Layer 2 masks, batched ensemble mean pass, full UQ on top plus Explore pool, steady and track-balanced Pareto fronts, `--check-candidates`, shortlist CSVs (28/6/6 and 15). Runnable WAVE configs are out of scope.
+  - Locked files: `src/05_screen_candidates.py`, `src/surrogate/screen.py`, `tests/unit/test_screen.py`
+  - Depends: T-10, T-12, T-14 (all DONE)
+  - Pytest: `tests/unit/test_screen.py`; e2e F13 (`-k f13`)
