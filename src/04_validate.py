@@ -432,6 +432,7 @@ def _run_from_override(override_path: Path, models_dir: Path) -> tuple[dict[str,
 
     ls1_mask = e85_5mm & df["dataset"].astype(str).isin(["LS1A", "LS1B"]).to_numpy() & np.isin(bound, ["upper", "lower"])
     g3 = _evaluate_gate_3(df.loc[ls1_mask], y_pred_kw[ls1_mask], plen_vol_l[ls1_mask])
+    g3["evaluation_mode"] = "predictions_override"
 
     branches: dict[str, dict[str, Any]] = {}
     d_run = df["D_RUN"].to_numpy(dtype=np.float64)
@@ -540,7 +541,7 @@ def _run_cv(data_path: Path, models_dir: Path, cfg: c.TrainConfig, n_folds: int,
     for name, tr_bores, te_bore in (("50_54_to_56", [50.0, 52.0, 54.0], 56.0), ("52_56_to_50", [52.0, 54.0, 56.0], 50.0)):
         bfold = splits.bore_extrapolation(full_cs, tr_bores, te_bore)
         bsur = train.fit_fold(full_cs, bfold, cfg, device)
-        b_e85_5mm = bfold.val_idx[(mesh[bfold.val_idx] == 5.0) & (fuels[bfold.val_idx] == "E85")]
+        b_e85_5mm = bfold.val_idx[e85_5mm[bfold.val_idx]]  # excludes H40 and RC6 rows
         bpred = bsur.predict(full_cs.X_design[b_e85_5mm], full_cs.X_cat[b_e85_5mm], full_cs.X_calib[b_e85_5mm], full_cs.X_fuel[b_e85_5mm], full_uq=False)
         st = M.band_error_stats(y_true_kw[b_e85_5mm], bpred.power_kw, mask=mask[b_e85_5mm], bands={"midband": c.GATE1_BAND})["ALL"]["midband"]
         branches[name] = {"rmse_kw": float(st["rmse"]), "bias_kw": float(st["bias"]), "n_curves": int(b_e85_5mm.size)}

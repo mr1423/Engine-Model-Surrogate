@@ -101,9 +101,15 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
   - Depends: T-07, T-08 (interfaces); run after T-10
   - Notes (Gemini, 4 Dec 2026): Added unit tests for `physics`, `basis`, `losses`, `gp`, `fuel` plus integration tests `tests/test_m2_physics.py` and `tests/test_m3_models.py`. `pytest` on all 7 files: 14 passed in 10.75s.
   - Review (Claude, 4 Dec 2026): accepted; unit tests plus `test_m2_physics.py` / `test_m3_models.py` 41 passed. Coverage limit: the SVD energy check uses synthetic low-rank data, so it does not show the 0.9996 contract on real curves (measured 0.990 at K=8, see T-10). `test_m3_models.py` needs the local, uncommitted `models\`.
-- [IN_PROGRESS: claude] **T-14** (`owner: claude`) — Final diff review of T-04 to T-16: leakage across fidelity and fuel, in-fold fitting, numerical stability, PLAN adherence; run `pytest tests` and list expected e2e failures.
+- [DONE] **T-14** (`owner: claude`) — Final diff review of T-04 to T-16: leakage across fidelity and fuel, in-fold fitting, numerical stability, PLAN adherence; run `pytest tests` and list expected e2e failures.
   - Locked files: none (review)
   - Depends: all above
+  - Final review (Claude, 4 Dec 2026). DONE means the review is complete; Milestone 1 validation still FAILS (Gates 1, 2, 5).
+  - Leakage: none found in train.py / splits.py. Basis, scalers, GPs, H40, fuel head, support and conformal are fitted on fold training rows; identical designs share one group_id across wide, H40 and RC6 data. Inner early-stopping groups still feed the target scaler and basis (inner only, outer folds unaffected).
+  - Fixed in src/04_validate.py: override-mode Gate 3 was labelled leave_runner_out; bore-extrapolation scoring now excludes H40 rows. Unit tests: 45 passed (re-run after the first review pass; full CV not re-run, so validation reports predate the bore fix).
+  - `pytest tests`: 187 passed, 80 failed. Expected: 39 missing src/05, 06, 07; 18 missing Milestone 2 shortlists / screening / WAVE configs; 11 README / governance (F15); 2 hw_guard live tests (WAVE was running); 9 real-data model quality (t1_f6_01, t1_f6_02, t3_06 SVD energy 0.990 < 0.9996; t1_f8_03 smoothness; t1_f9_01/02/03/05 and t3_09 gates).
+  - t2_f9_04: the in-hull probe uses canonical IFR03 L_PRI = 327 mm, outside the training exhaust lengths, so it is flagged EXTRAPOLATED (d = 1.07, d99 = 6.46). Correct per PLAN; screening at 327 mm would be wholly extrapolated until such data exists.
+  - Open: splits.py, metrics.py, plots.py and their unit tests are untracked, yet committed train.py imports splits.py (a clean checkout will not run). PLAN 7.2 H40 deviation (see 7.8 notes); conformal over-coverage 0.994; E10 bounds provisional.
 - [DONE] **T-15** (`owner: claude`) — `config/fuels.json`: descriptors for E85 and E10; E85 upper/lower calibrations from LS1/LS3; E10 `ca50` / `bdur_mult` bounds from RC6 knock intensity (knock-limited CA50), marked provisional for user confirmation.
   - Locked files: `config/fuels.json`
   - Depends: T-03
