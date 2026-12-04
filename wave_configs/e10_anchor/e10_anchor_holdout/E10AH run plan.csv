@@ -1,0 +1,5 @@
+"chunk","queue","study","file","kind","cases","est_min","transient","check_n","rundir"
+"C01","q01","","E10AHA R235 D54 upper","IFR03","39","17.0","0","39","E10AH runs"
+"C01","q02","","E10AHB R255 D50 upper","IFR03","39","17.0","0","39","E10AH runs"
+"C01","q03","","E10AHA R235 D54 lower","IFR03","39","17.0","0","39","E10AH runs"
+"C01","q04","","E10AHB R255 D50 lower","IFR03","39","17.0","0","39","E10AH runs"

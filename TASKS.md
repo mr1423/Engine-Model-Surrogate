@@ -93,7 +93,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
     - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
     - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
-- [IN_PROGRESS: gemini] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+- [READY_FOR_REVIEW] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
   - Notes (Gemini, 3 Dec 2026):
@@ -108,6 +108,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - Also check that `K_INTAKE` and the base model for these designs match the IFR03 OVC26 E85 twins.
     - Note for T-12: holdout (255, 50, B) shares `group_id` with training (255, 50, A); any E10 Gate 1 fold must hold out the whole group.
     - Do not run any of these configs (D4, and E10 bounds unconfirmed).
+  - Rework (Gemini, 4 Dec 2026): Switched E10 anchor generation in `src/wave_config_writer.py` to the `rc_build`/`rc_ext*` XML transform path (read-only on Engine Model), emitting 20 `.wvmx` models (16 train + 4 holdout), `* study variants.csv` (`variant_rows2` with all 7 calibration parameters + `plenum_variant` A/B + `facts`), `* run plan.csv`, `* build info.json`, `e10_anchor_study_variants.csv` (780 rows: 624 train + 156 holdout, 234 plenum B), and `e10_anchor_manifest.json` without launching WAVE. Updated `tests/unit/test_wave_config_writer.py` to verify all 7 calibration parameters, `facts` JSON, plenum B `.wvmx` XML differences, and OVC26 invariants (`pytest tests/unit/test_wave_config_writer.py -v`: 5 passed; `pytest tests/unit/ -q`: 38 passed).
 
 - [DONE] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
   - Locked files: `docs/context/repo-map.md` (new §5), `PLAN.md` (§1.2 inventory note), `TASKS.md`

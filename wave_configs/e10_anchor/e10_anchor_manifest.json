@@ -1,0 +1,32 @@
+{
+  "plan_ref": "PLAN.md \u00a71.3 (T-16)",
+  "builder": "rc_ext_ifr03_ovc26",
+  "base_model": "IFR03 N27C r006 + IFR03 N27A p001 + RC1-D + ovc26_lock",
+  "fuel": "E10",
+  "fuel_status": "provisional_placeholder",
+  "needs_user_confirmation": true,
+  "total_cases": 780,
+  "combined_study_variants_csv": "e10_anchor_study_variants.csv",
+  "shared_group_id_note": "Holdout (255, 50, B) shares group_id with training (255, 50, A); any E10 Gate 1 fold must hold out the whole group.",
+  "no_solver_launch": true,
+  "splits": {
+    "e10_anchor_train": {
+      "campaign_id": "E10AT",
+      "split_role": "train",
+      "cases": 624,
+      "files": 16,
+      "study_variants_csv": "e10_anchor_train\\E10AT study variants.csv",
+      "run_plan_csv": "e10_anchor_train\\E10AT run plan.csv",
+      "build_info_json": "e10_anchor_train\\E10AT build info.json"
+    },
+    "e10_anchor_holdout": {
+      "campaign_id": "E10AH",
+      "split_role": "holdout",
+      "cases": 156,
+      "files": 4,
+      "study_variants_csv": "e10_anchor_holdout\\E10AH study variants.csv",
+      "run_plan_csv": "e10_anchor_holdout\\E10AH run plan.csv",
+      "build_info_json": "e10_anchor_holdout\\E10AH build info.json"
+    }
+  }
+}

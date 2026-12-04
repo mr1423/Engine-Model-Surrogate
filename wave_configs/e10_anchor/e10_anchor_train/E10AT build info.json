@@ -1,0 +1,135 @@
+{
+  "step": "E10AT",
+  "title": "E10 anchor sweep train (8 LS1/LS3 geometries x upper/lower)",
+  "split_role": "train",
+  "fuel": "E10",
+  "fuel_status": "provisional_placeholder",
+  "needs_user_confirmation": true,
+  "base_model": "IFR03 N27C r006 + IFR03 N27A p001 + RC1-D + ovc26_lock",
+  "lock": {
+    "cd": 0.92,
+    "k_intake": 1.1,
+    "cam_intake_zero": [
+      -206.0,
+      62.0
+    ],
+    "cam_exhaust_zero": [
+      -53.0,
+      199.0
+    ],
+    "dry": [
+      293.15,
+      0.9785
+    ],
+    "humid_fsuk": [
+      291.65,
+      0.961
+    ]
+  },
+  "files": [
+    {
+      "file": "E10ATA R215 D50 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R255 D50 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R295 D50 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R215 D56 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R255 D56 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R295 D56 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATB R235 D52 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATB R275 D52 upper",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R215 D50 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R255 D50 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R295 D50 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R215 D56 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R255 D56 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATA R295 D56 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATB R235 D52 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    },
+    {
+      "file": "E10ATB R275 D52 lower",
+      "kind": "IFR03",
+      "cases": 39,
+      "fac": 1.8
+    }
+  ],
+  "chunks": 2,
+  "chunk_est_min": [
+    17.0,
+    17.0
+  ],
+  "est_total_min": 34.1,
+  "cases": 624,
+  "no_solver_launch": true
+}
