@@ -6,7 +6,7 @@
 - Status: **FAIL**
 - E85 Mid-band (7,000–10,500 rpm) RMSE: `0.6139` kW (limit `<= 0.15` kW)
 - E85 High-band (10,750–12,500 rpm) RMSE: `0.5800` kW
-- E10 Status: `not_validated` (RC6 LOCO RMSE: `{'torque_nm': 0.5091894680034671, 'pcp_bar': 0.058582155373654}`)
+- E10 Status: `not_validated` (RC6 LOCO RMSE: `{'torque_nm': 0.509189468003466, 'pcp_bar': 0.05858215537385987}`)
 
 ## Gate 2 — Pairwise Method B & Spearman Rank
 - Status: **FAIL**
@@ -30,7 +30,7 @@
 
 ## Gate 5 — Conformal 95% Coverage & 75 bar PCP Rule
 - Status: **FAIL**
-- Empirical 95% PI coverage (E85): `0.9939` (target `[0.92, 0.98]`)
+- Empirical 95% PI coverage (E85): `0.9938` (target `[0.92, 0.98]`)
 - 75 bar PCP flag threshold: `0.05` (flagged curves: 145)
 
 ## Literature Audit
