@@ -160,3 +160,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
   - Notes (Claude, 4 Dec 2026): implemented; choices in PLAN §9 "T-18 notes". `tests/unit/test_screen.py` 12 passed. 250,000 candidates on CPU (WAVE running): 200,696 feasible, 13,371 full-UQ, about 2 minutes; 40 + 15 rows with no Layer 2 violations; steady front unchanged by `--kappa-lag`. GPU stage 1 path not exercised; 500,000 not timed.
   - Export stays blocked on the real `validation_metrics.json` (Gates 1, 2, 5 FAIL); no production shortlists were written. The runs above used a scratch metrics file and scratch output folder. e2e `-k "f13 or t2_f9_01 or t3_02"`: 10 failures, from the gate lock or the resulting missing production shortlists.
   - **Needs user decision:** every one of the 28 Exploit picks in those runs is flagged for >= 75 bar (worst case includes the lower calibrations).
+- [IN_PROGRESS: claude] **T-19** (`owner: claude`) — `06_active_loop_update.py` (`TEST_INFRA.md` §3.2 item 8): audit a new pool against the OVC26 lock, append 5 mm curves (unconverged Class B not train-eligible), retrain and re-verify gates in a staging folder, swap in only on success, write `reports/learning_curve.csv`.
+  - Locked files: `src/06_active_loop_update.py`, `src/surrogate/active_loop.py`, `tests/unit/test_active_loop.py`
+  - Depends: T-10, T-12 (DONE)
+  - Pytest: `tests/unit/test_active_loop.py`; e2e `-k f11`
