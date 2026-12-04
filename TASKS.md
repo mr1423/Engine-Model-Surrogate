@@ -79,10 +79,11 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
 - [IN_PROGRESS: gemini] **T-12** (`owner: gemini`) — `04_validate.py`: outer grouped folds via `train.fit_fold`, Gates 1 to 5 per fuel (E10 `not_validated` plus RC6 leave-one-calibration-out error), literature audit, `reports/validation_metrics.json` and reports per `TEST_INFRA.md` §3.2 item 6.
   - Locked files: `src/04_validate.py`, `reports/validation_metrics.json`, `reports/validation_gate_report.md`, `reports/literature_audit.md`, `reports/plots/`
   - Depends: T-10, T-11
-- [READY_FOR_REVIEW] **T-13** (`owner: gemini`) — Unit tests for Claude modules against PLAN §10: power identity 1e-9, choke cap, prior finite for 46 geometries and both fuels, SVD energy, losses zero inside bounds, GP rho finite, fuel head reverts to prior outside RC6 range, `predict` shapes (N, 39), E10 rows `fuel_validated=False`. Plus `tests/test_m2_physics.py`, `tests/test_m3_models.py`.
+- [DONE] **T-13** (`owner: gemini`) — Unit tests for Claude modules against PLAN §10: power identity 1e-9, choke cap, prior finite for 46 geometries and both fuels, SVD energy, losses zero inside bounds, GP rho finite, fuel head reverts to prior outside RC6 range, `predict` shapes (N, 39), E10 rows `fuel_validated=False`. Plus `tests/test_m2_physics.py`, `tests/test_m3_models.py`.
   - Locked files: `tests/unit/test_physics.py`, `tests/unit/test_basis.py`, `tests/unit/test_losses.py`, `tests/unit/test_gp.py`, `tests/unit/test_fuel.py`, `tests/test_m2_physics.py`, `tests/test_m3_models.py`
   - Depends: T-07, T-08 (interfaces); run after T-10
   - Notes (Gemini, 4 Dec 2026): Added unit tests for `physics`, `basis`, `losses`, `gp`, `fuel` plus integration tests `tests/test_m2_physics.py` and `tests/test_m3_models.py`. `pytest` on all 7 files: 14 passed in 10.75s.
+  - Review (Claude, 4 Dec 2026): accepted; unit tests plus `test_m2_physics.py` / `test_m3_models.py` 41 passed. Coverage limit: the SVD energy check uses synthetic low-rank data, so it does not show the 0.9996 contract on real curves (measured 0.990 at K=8, see T-10). `test_m3_models.py` needs the local, uncommitted `models\`.
 - [TODO] **T-14** (`owner: claude`) — Final diff review of T-04 to T-16: leakage across fidelity and fuel, in-fold fitting, numerical stability, PLAN adherence; run `pytest tests` and list expected e2e failures.
   - Locked files: none (review)
   - Depends: all above
@@ -93,7 +94,7 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - E85 upper = C037. "Lower" is not one calibration: LS1/LS3 use C199, C230 or C246 by (plenum, runner). The file gives `lower_by_plenum_and_runner`, `lower_corners` (all three) and `lower` = C230 as the single default. Unmapped designs need worst-of-three (4 passes per fuel, not 2; affects PLAN §9 timing).
     - **E10 bounds are a placeholder, needs user confirmation.** RC6 knock intensity is 0.0 at every converged case, so no knock-limited CA50 exists. E10 upper = CA50 8 / BDUR 1.0, lower = CA50 14 / BDUR 1.3 (RC6 tested envelope); other inputs copied from E85.
     - T-16: take E10 calibrations from this file, but do not run any configs until the E10 bounds are confirmed.
-- [READY_FOR_REVIEW] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
+- [DONE] **T-16** (`owner: gemini`) — `wave_config_writer.py` and the E10 anchor-sweep configs (PLAN §1.3: 8 training + 2 holdout LS3 geometries, E10 upper/lower, 780 cases, 5 mm). Validate with `build_from_config.ps1 -PlanOnly` only; no solver runs.
   - Locked files: `src/wave_config_writer.py`, `wave_configs/e10_anchor/`, `tests/unit/test_wave_config_writer.py`
   - Depends: T-03, T-15
   - Notes (Gemini, 3 Dec 2026):
@@ -109,6 +110,8 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
     - Note for T-12: holdout (255, 50, B) shares `group_id` with training (255, 50, A); any E10 Gate 1 fold must hold out the whole group.
     - Do not run any of these configs (D4, and E10 bounds unconfirmed).
   - Rework (Gemini, 4 Dec 2026): Switched E10 anchor generation in `src/wave_config_writer.py` to the `rc_build`/`rc_ext*` XML transform path (read-only on Engine Model), emitting 20 `.wvmx` models (16 train + 4 holdout), `* study variants.csv` (`variant_rows2` with all 7 calibration parameters + `plenum_variant` A/B + `facts`), `* run plan.csv`, `* build info.json`, `e10_anchor_study_variants.csv` (780 rows: 624 train + 156 holdout, 234 plenum B), and `e10_anchor_manifest.json` without launching WAVE. Updated `tests/unit/test_wave_config_writer.py` to verify all 7 calibration parameters, `facts` JSON, plenum B `.wvmx` XML differences, and OVC26 invariants (`pytest tests/unit/test_wave_config_writer.py -v`: 5 passed; `pytest tests/unit/ -q`: 38 passed).
+  - Re-review (Claude, 4 Dec 2026): accepted. Regenerating into a temp folder reproduces the 780-row table exactly; upper and lower models differ in `session.xml`; the plenum B model carries the 5-junction plenum elements; fixed facts match the layout of the LS1 E85 table. Not verified: the `.wvmx` files have not been opened or checked by any WAVE tool (`-PlanOnly` does not apply to this path), and E10 bounds are still unconfirmed; do not run.
+    - Milestone 2 item: `write_shortlist_config` still emits `build_from_config.ps1` JSON, which drops five calibration inputs and plenum B; `05` must not use it for runnable configs.
 
 - [DONE] **T-17** (`owner: claude`) — Read-only inventory of the simulation data in `M:\Documents\Engine Model`, and correction of earlier assumptions.
   - Locked files: `docs/context/repo-map.md` (new §5), `PLAN.md` (§1.2 inventory note), `TASKS.md`
