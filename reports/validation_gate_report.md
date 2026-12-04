@@ -6,7 +6,7 @@
 - Status: **FAIL**
 - E85 Mid-band (7,000–10,500 rpm) RMSE: `0.6139` kW (limit `<= 0.15` kW)
 - E85 High-band (10,750–12,500 rpm) RMSE: `0.5800` kW
-- E10 Status: `not_validated` (RC6 LOCO RMSE: `{'torque_nm': 0.5091894680034671, 'pcp_bar': 0.058582155373654}`)
+- E10 Status: `not_validated` (RC6 LOCO RMSE: `{'torque_nm': 0.509189468003466, 'pcp_bar': 0.05858215537385987}`)
 
 ## Gate 2 — Pairwise Method B & Spearman Rank
 - Status: **FAIL**
@@ -17,10 +17,11 @@
 
 ## Gate 3 — Runner-Length Ordering (215 > 235 > 255 > 275 > 295)
 - Status: **PASS**
-- `1J_upper` (PASS): 215:39.929 > 235:39.538 > 255:39.098 > 275:38.814 > 295:38.542
-- `1J_lower` (PASS): 215:39.551 > 235:39.126 > 255:38.672 > 275:38.339 > 295:38.006
-- `5J_upper` (PASS): 215:38.321 > 235:38.086 > 255:37.713 > 275:37.461 > 295:37.093
-- `5J_lower` (PASS): 215:37.881 > 235:37.595 > 255:37.224 > 275:37.018 > 295:36.626
+- Evaluation: `leave_runner_out`
+- `1J_upper` (PASS): 215:39.722 > 235:39.662 > 255:39.139 > 275:38.809 > 295:38.042
+- `1J_lower` (PASS): 215:39.289 > 235:39.269 > 255:38.691 > 275:38.352 > 295:37.532
+- `5J_upper` (PASS): 215:38.258 > 235:38.077 > 255:37.716 > 275:37.396 > 295:36.864
+- `5J_lower` (PASS): 215:37.854 > 235:37.582 > 255:37.210 > 275:36.961 > 295:36.424
 
 ## Gate 4 — Bidirectional Bore Extrapolation & Support
 - Status: **PASS**
@@ -30,8 +31,8 @@
 
 ## Gate 5 — Conformal 95% Coverage & 75 bar PCP Rule
 - Status: **FAIL**
-- Empirical 95% PI coverage (E85): `0.9939` (target `[0.92, 0.98]`)
+- Empirical 95% PI coverage (E85): `0.9938` (target `[0.92, 0.98]`)
 - 75 bar PCP flag threshold: `0.05` (flagged curves: 145)
 
 ## Literature Audit
-- Status: **PASS** (total violations: 0)
+- Status: **PASS** (total violations: 0, scope: `full_model_in_sample`)

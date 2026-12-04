@@ -216,18 +216,23 @@ def _evaluate_gate_5(
     }
 
 
-def _sobol_choke_audit(sur: Surrogate | None, extra_air_kgh: np.ndarray | None = None) -> tuple[int, int, float]:
-    """Check >= 10,000 Sobol design+calib samples (plus any extra curves) against Cd=0.92 sonic choke."""
+def _sobol_choke_audit(sur: Surrogate | None, extra_air_kgh: np.ndarray | None = None) -> tuple[int, int, int, float]:
+    """Check >= 10,000 Sobol design+calib samples (when sur is given) plus curve rows against Cd=0.92 sonic choke."""
     choke_violations = 0
     max_ratio = 0.0
-    checked = 0
+    curve_rows_checked = 0
     if extra_air_kgh is not None and extra_air_kgh.size > 0:
-        finite = extra_air_kgh[np.isfinite(extra_air_kgh)]
+        arr = np.asarray(extra_air_kgh, dtype=np.float64)
+        finite = arr[np.isfinite(arr)]
         if finite.size > 0:
             choke_violations += int(np.count_nonzero(finite > c.M_DOT_CHOKE_KGH + 1e-6))
             max_ratio = max(max_ratio, float(np.max(finite) / c.M_DOT_CHOKE_KGH))
-            checked += int(extra_air_kgh.shape[0])
+            if arr.ndim >= 2:
+                curve_rows_checked = int(np.count_nonzero(np.any(np.isfinite(arr), axis=tuple(range(1, arr.ndim)))))
+            else:
+                curve_rows_checked = int(finite.size)
 
+    sobol_checked = 0
     if sur is not None:
         from scipy.stats import qmc
         from src.surrogate.predict import e85_fuel
@@ -253,10 +258,8 @@ def _sobol_choke_audit(sur: Surrogate | None, extra_air_kgh: np.ndarray | None =
             air = pred.mean["air_kgh"]
             choke_violations += int(np.count_nonzero(air > c.M_DOT_CHOKE_KGH + 1e-6))
             max_ratio = max(max_ratio, float(np.max(air) / c.M_DOT_CHOKE_KGH))
-        checked = max(checked, SOBOL_AUDIT_COUNT)
-    else:
-        checked = max(checked, SOBOL_AUDIT_COUNT)
-    return choke_violations, checked, max_ratio
+        sobol_checked = SOBOL_AUDIT_COUNT
+    return choke_violations, sobol_checked, curve_rows_checked, max_ratio
 
 
 def _evaluate_literature_audit(
@@ -291,7 +294,7 @@ def _evaluate_literature_audit(
     if not peak_shift_monotonic:
         blair_violations += 1
 
-    choke_violations, sobol_count, max_choke_ratio = _sobol_choke_audit(sur, extra_air_kgh=extra_air_kgh)
+    choke_violations, sobol_count, curve_rows_checked, max_choke_ratio = _sobol_choke_audit(sur, extra_air_kgh=extra_air_kgh)
 
     ls3_l215 = np.isclose(ls3_df["L_RUN"].to_numpy(dtype=np.float64), 215.0, atol=1e-3)
     ls3_sub_df = ls3_df.loc[ls3_l215] if ls3_l215.any() else ls3_df
@@ -321,6 +324,8 @@ def _evaluate_literature_audit(
         "peak_rpm_295": peak_by_len.get(295.0, float("nan")),
         "choke_violations": int(choke_violations),
         "sobol_checked_count": int(sobol_count),
+        "curve_rows_checked": int(curve_rows_checked),
+        "audit_scope": "full_model_in_sample" if sur is not None else "predictions_override",
         "max_choke_ratio": float(max_choke_ratio),
         "diminishing_returns_above_52mm_passed": bellmouth_ok,
         "bellmouth_second_diff_kw": float(d2_above_52),
@@ -347,6 +352,46 @@ def _canonical_ls3_bore_df() -> pd.DataFrame:
         }
         for d in LS3_BORES
     ])
+
+
+def _run_gate3_leave_runner_out(
+    full_cs: c.CurveSet,
+    cfg: c.TrainConfig,
+    device: str,
+    ls1_sweep_df: pd.DataFrame | None = None,
+    fit_fold_fn: Any = None,
+    predict_fn: Any = None,
+) -> dict[str, Any]:
+    """Evaluate Gate 3 using leave-runner-out folds so each scored L_RUN is held out of training."""
+    from src.surrogate import splits, train
+
+    if ls1_sweep_df is None:
+        ls1_sweep_df = _canonical_ls1_sweep_df()
+    if fit_fold_fn is None:
+        fit_fold_fn = train.fit_fold
+    if predict_fn is None:
+        predict_fn = _predict_df_with_surrogate
+
+    l_run_idx = c.DESIGN_COLS.index("L_RUN")
+    l_sweep = ls1_sweep_df["L_RUN"].to_numpy(dtype=np.float64)
+    ls1_sweep_kw = np.full((len(ls1_sweep_df), c.N_RPM), np.nan, dtype=np.float64)
+
+    for length in LS1_LENGTHS:
+        lro_fold = splits.leave_runner_out(full_cs, length)
+        if np.any(np.isclose(full_cs.X_design[lro_fold.train_idx, l_run_idx], length, atol=1e-3)):
+            raise AssertionError(f"Leave-runner-out fold for L_RUN={length} leaked target length into training")
+        log.info("fitting Gate 3 %s (%d train, %d val)", lro_fold.name, lro_fold.train_idx.size, lro_fold.val_idx.size)
+        lro_sur = fit_fold_fn(full_cs, lro_fold, cfg, device)
+        sel = np.isclose(l_sweep, length, atol=1e-3)
+        kw_sub, _ = predict_fn(lro_sur, ls1_sweep_df.loc[sel].reset_index(drop=True))
+        ls1_sweep_kw[sel] = kw_sub
+        del lro_sur
+        gc.collect()
+
+    plen_vol_l = ls1_sweep_df["PLEN_VOL"].to_numpy(dtype=np.float64) / c.PLEN_VOL_MM3_PER_L
+    g3 = _evaluate_gate_3(ls1_sweep_df, ls1_sweep_kw, plen_vol_l)
+    g3["evaluation_mode"] = "leave_runner_out"
+    return g3
 
 
 def _predict_df_with_surrogate(sur: Surrogate, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -487,10 +532,9 @@ def _run_cv(data_path: Path, models_dir: Path, cfg: c.TrainConfig, n_folds: int,
         plenum[e85_5mm], bound[e85_5mm], plen_vol_l[e85_5mm],
     )
 
-    sur_full = Surrogate.load(models_dir) if (models_dir / "model_manifest.json").is_file() else train.fit(full_cs, cfg, device)
     ls1_sweep_df = _canonical_ls1_sweep_df()
-    ls1_sweep_kw, _ = _predict_df_with_surrogate(sur_full, ls1_sweep_df)
-    g3 = _evaluate_gate_3(ls1_sweep_df, ls1_sweep_kw, ls1_sweep_df["PLEN_VOL"].to_numpy(dtype=np.float64) / c.PLEN_VOL_MM3_PER_L)
+    g3 = _run_gate3_leave_runner_out(full_cs, cfg, device, ls1_sweep_df=ls1_sweep_df)
+    sur_full = Surrogate.load(models_dir) if (models_dir / "model_manifest.json").is_file() else train.fit(full_cs, cfg, device)
 
     branches: dict[str, dict[str, Any]] = {}
     for name, tr_bores, te_bore in (("50_54_to_56", [50.0, 52.0, 54.0], 56.0), ("52_56_to_50", [52.0, 54.0, 56.0], 50.0)):
@@ -544,7 +588,12 @@ def format_gate_report_md(metrics: dict[str, Any]) -> str:
     ]
     for sname, sv in g2["slices"].items():
         lines.append(f"- `{sname}`: pairwise RMSE `{sv['pairwise_rmse_kw']:.4f}` kW (<= 0.10), Spearman `{sv['spearman_rho']:.4f}` (>= 0.95), n={sv['n_curves']}")
-    lines.extend(["", "## Gate 3 — Runner-Length Ordering (215 > 235 > 255 > 275 > 295)", f"- Status: **{'PASS' if g3['passed'] else 'FAIL'}**"])
+    lines.extend([
+        "",
+        "## Gate 3 — Runner-Length Ordering (215 > 235 > 255 > 275 > 295)",
+        f"- Status: **{'PASS' if g3['passed'] else 'FAIL'}**",
+        f"- Evaluation: `{g3.get('evaluation_mode', 'leave_runner_out')}`",
+    ])
     for sname, sv in g3["slices"].items():
         sc = sv["method_b_by_length"]
         vals = " > ".join(f"{L}:{sc[L]:.3f}" for L in ("215", "235", "255", "275", "295"))
@@ -563,7 +612,7 @@ def format_gate_report_md(metrics: dict[str, Any]) -> str:
         f"- 75 bar PCP flag threshold: `{g5['pcp_75bar_flag_threshold']:.2f}` (flagged curves: {g5['pcp_exceedance_flagged_count']})",
         "",
         "## Literature Audit",
-        f"- Status: **{'PASS' if lit['passed'] else 'FAIL'}** (total violations: {lit['total_violations']})",
+        f"- Status: **{'PASS' if lit['passed'] else 'FAIL'}** (total violations: {lit['total_violations']}, scope: `{lit.get('audit_scope', 'full_model_in_sample')}`)",
     ])
     return "\n".join(lines) + "\n"
 
@@ -571,10 +620,18 @@ def format_gate_report_md(metrics: dict[str, Any]) -> str:
 def format_literature_audit_md(lit: dict[str, Any]) -> str:
     """Format literature_audit.md deterministically from the literature_audit dict."""
     verdict = "PASS" if lit["passed"] else "FAIL"
+    scope = lit.get("audit_scope", "full_model_in_sample")
+    scope_desc = (
+        "Full-model (in-sample) consistency check"
+        if scope == "full_model_in_sample"
+        else "Predictions-override check (no Sobol sampling run)"
+    )
+    sobol_note = " (none run; override mode)" if int(lit["sobol_checked_count"]) == 0 else ""
     return "\n".join([
         "# Literature Consistency Audit",
         "",
         f"- **Verdict**: **{verdict}**",
+        f"- **Scope**: {scope_desc}",
         f"- **Total Violations**: `{lit['total_violations']}`",
         "",
         "## 1. Blair Quarter-Wave & Helmholtz Peak Tracking",
@@ -583,7 +640,8 @@ def format_literature_audit_md(lit: dict[str, Any]) -> str:
         "",
         "## 2. Cd = 0.92 Sonic Choke Ceiling",
         f"- Choke ceiling (`Cd=0.92`, `d=19 mm`): `{c.M_DOT_CHOKE_KGH:.4f}` kg/h",
-        f"- Sobol / curve samples checked: `{lit['sobol_checked_count']}`",
+        f"- Sobol samples checked: `{lit['sobol_checked_count']}`{sobol_note}",
+        f"- Curve rows checked: `{lit.get('curve_rows_checked', 0)}`",
         f"- Choke violations: `{lit['choke_violations']}` (max ratio `{lit['max_choke_ratio']:.4f}`)",
         "",
         "## 3. Bellmouth Entry-Loss Diminishing Returns Above 52 mm",

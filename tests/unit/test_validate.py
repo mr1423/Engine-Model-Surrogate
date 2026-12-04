@@ -121,3 +121,91 @@ def test_report_markdown_consistency() -> None:
     assert "PASS" in lit_md
     assert "16384" in lit_md
     assert "0.92" in lit_md
+    assert "Full-model (in-sample) consistency check" in lit_md
+
+
+def test_sobol_choke_audit_override_counts() -> None:
+    choke_violations, sobol_checked, curve_rows_checked, max_ratio = val._sobol_choke_audit(
+        None, extra_air_kgh=np.full((3, c.N_RPM), 150.0)
+    )
+    assert choke_violations == 0
+    assert sobol_checked == 0
+    assert curve_rows_checked == 3
+    assert max_ratio == pytest.approx(150.0 / c.M_DOT_CHOKE_KGH, abs=1e-9)
+
+    lit_md = val.format_literature_audit_md({
+        "passed": True,
+        "total_violations": 0,
+        "max_blair_peak_delta_rpm": 200.0,
+        "peak_shift_monotonic": True,
+        "peak_rpm_215": 10500.0,
+        "peak_rpm_295": 9000.0,
+        "choke_violations": 0,
+        "sobol_checked_count": 0,
+        "curve_rows_checked": 3,
+        "audit_scope": "predictions_override",
+        "max_choke_ratio": max_ratio,
+        "diminishing_returns_above_52mm_passed": True,
+        "bellmouth_second_diff_kw": -0.01,
+    })
+    assert "Sobol samples checked: `0` (none run; override mode)" in lit_md
+    assert "Curve rows checked: `3`" in lit_md
+
+
+def test_gate3_leave_runner_out_excludes_scored_length() -> None:
+    lengths = (215.0, 235.0, 255.0, 275.0, 295.0)
+    n = len(lengths)
+    x_design = np.column_stack([
+        np.array(lengths, dtype=np.float64),
+        np.full(n, 50.0),
+        np.full(n, 2.6),
+        np.full(n, 230.0),
+        np.full(n, 65.0),
+    ])
+    ids = pd.DataFrame({
+        "geom_id": [f"g_{i}" for i in range(n)],
+        "group_id": [f"grp_{i}" for i in range(n)],
+        "dataset": ["LS1A"] * n,
+        "mesh_mm": [5] * n,
+        "plenum_variant": ["A"] * n,
+        "calib_bound": ["upper"] * n,
+        "fuel": ["E85"] * n,
+        "case_id": [f"c_{i}" for i in range(n)],
+    })
+    cs = c.CurveSet(
+        X_design=x_design,
+        X_cat=np.zeros((n, len(c.CAT_COLS)), dtype=np.float64),
+        X_calib=np.zeros((n, len(c.CALIB_COLS)), dtype=np.float64),
+        X_fuel=np.zeros((n, len(c.FUEL_COLS)), dtype=np.float64),
+        Y={t: np.full((n, c.N_RPM), 30.0) for t in c.ALL_TARGETS},
+        mask={t: np.ones((n, c.N_RPM), dtype=bool) for t in c.ALL_TARGETS},
+        ids=ids,
+    )
+
+    l_run_idx = c.DESIGN_COLS.index("L_RUN")
+    seen_folds: list[tuple[float, np.ndarray]] = []
+
+    def fake_fit_fold(full_cs: c.CurveSet, fold: object, cfg: c.TrainConfig, device: str) -> float:
+        held_l = float(full_cs.X_design[fold.val_idx[0], l_run_idx])
+        train_lengths = full_cs.X_design[fold.train_idx, l_run_idx]
+        assert not np.any(np.isclose(train_lengths, held_l, atol=1e-3))
+        seen_folds.append((held_l, train_lengths.copy()))
+        return held_l
+
+    def fake_predict(held_l: float, df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        idx = lengths.index(held_l)
+        kw = np.full((len(df), c.N_RPM), 40.0 - 0.5 * idx, dtype=np.float64)
+        air = np.full((len(df), c.N_RPM), 150.0, dtype=np.float64)
+        return kw, air
+
+    g3 = val._run_gate3_leave_runner_out(
+        cs,
+        c.TrainConfig(),
+        "cpu",
+        fit_fold_fn=fake_fit_fold,
+        predict_fn=fake_predict,
+    )
+    assert g3["passed"] is True
+    assert g3["evaluation_mode"] == "leave_runner_out"
+    assert [f[0] for f in seen_folds] == list(lengths)
+    assert len(g3["slices"]) == 4
