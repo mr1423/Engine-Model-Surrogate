@@ -1,0 +1,166 @@
+{
+  "all_active_gates_passed": false,
+  "per_fuel": {
+    "E85": {
+      "status": "failed",
+      "midband_rmse_kw": 0.6138731709734316,
+      "highband_rmse_kw": 0.5800116743680945,
+      "passed": false
+    },
+    "E10": {
+      "status": "not_validated",
+      "rc6_loco_rmse": {
+        "torque_nm": 0.5091894680034671,
+        "pcp_bar": 0.058582155373654
+      },
+      "passed": null
+    }
+  },
+  "gates": {
+    "gate_1": {
+      "passed": false,
+      "threshold_kw": 0.15,
+      "midband_rmse_kw": 0.6138731709734316,
+      "highband_rmse_kw": 0.5800116743680945,
+      "per_fuel": {
+        "E85": {
+          "status": "failed",
+          "midband_rmse_kw": 0.6138731709734316,
+          "highband_rmse_kw": 0.5800116743680945,
+          "passed": false
+        },
+        "E10": {
+          "status": "not_validated",
+          "rc6_loco_rmse": {
+            "torque_nm": 0.5091894680034671,
+            "pcp_bar": 0.058582155373654
+          },
+          "passed": null
+        }
+      }
+    },
+    "gate_2": {
+      "passed": false,
+      "slices": {
+        "1J_upper": {
+          "pairwise_rmse_kw": 0.07099350794696219,
+          "spearman_rho": 0.9954887218045112,
+          "n_curves": 20,
+          "passed": true
+        },
+        "1J_lower": {
+          "pairwise_rmse_kw": 0.11174202526073293,
+          "spearman_rho": 0.9894736842105262,
+          "n_curves": 20,
+          "passed": false
+        },
+        "5J_upper": {
+          "pairwise_rmse_kw": 0.21301347168294238,
+          "spearman_rho": 0.9609022556390976,
+          "n_curves": 20,
+          "passed": false
+        },
+        "5J_lower": {
+          "pairwise_rmse_kw": 0.10007996210557567,
+          "spearman_rho": 0.9804511278195487,
+          "n_curves": 20,
+          "passed": false
+        }
+      }
+    },
+    "gate_3": {
+      "passed": true,
+      "slices": {
+        "1J_upper": {
+          "method_b_by_length": {
+            "215": 39.92901463815621,
+            "235": 39.538209205940674,
+            "255": 39.09797944485593,
+            "275": 38.813822672933384,
+            "295": 38.541654322276415
+          },
+          "passed": true
+        },
+        "1J_lower": {
+          "method_b_by_length": {
+            "215": 39.55114587464888,
+            "235": 39.12592717068927,
+            "255": 38.672405434909834,
+            "275": 38.33906525071174,
+            "295": 38.00643968355511
+          },
+          "passed": true
+        },
+        "5J_upper": {
+          "method_b_by_length": {
+            "215": 38.32126597219614,
+            "235": 38.08627375898352,
+            "255": 37.713435723428965,
+            "275": 37.460925784562406,
+            "295": 37.092907322726695
+          },
+          "passed": true
+        },
+        "5J_lower": {
+          "method_b_by_length": {
+            "215": 37.88079837700638,
+            "235": 37.59484333861594,
+            "255": 37.22395258359551,
+            "275": 37.01806814607488,
+            "295": 36.62573675066142
+          },
+          "passed": true
+        }
+      }
+    },
+    "gate_4": {
+      "passed": true,
+      "50_54_to_56": {
+        "rmse_kw": 0.3172494680295318,
+        "bias_kw": 0.18290514724936177,
+        "n_curves": 20
+      },
+      "52_56_to_50": {
+        "rmse_kw": 0.9836840694009054,
+        "bias_kw": -0.25671735751525754,
+        "n_curves": 182
+      },
+      "d_99": 6.463250404421308
+    },
+    "gate_5": {
+      "passed": false,
+      "empirical_coverage_95": 0.9937731849496555,
+      "coverage_target": [
+        0.92,
+        0.98
+      ],
+      "pcp_75bar_flag_threshold": 0.05,
+      "pcp_exceedance_flagged_count": 145,
+      "per_fuel": {
+        "E85": {
+          "empirical_coverage_95": 0.9937731849496555
+        }
+      }
+    },
+    "literature_audit": {
+      "passed": true,
+      "total_violations": 0,
+      "blair_violations": 0,
+      "max_blair_peak_delta_rpm": 370.3492927140578,
+      "peak_shift_monotonic": true,
+      "peak_rpm_215": 10500.0,
+      "peak_rpm_295": 9000.0,
+      "choke_violations": 0,
+      "sobol_checked_count": 16384,
+      "max_choke_ratio": 0.7878620721600962,
+      "diminishing_returns_above_52mm_passed": true,
+      "bellmouth_second_diff_kw": -0.010475490377423569
+    }
+  },
+  "plots": [
+    "plots/band_error_by_fuel.png",
+    "plots/rpm_error_profile_by_fuel.png",
+    "plots/methodb_parity_by_fuel.png",
+    "plots/coverage_by_band_and_fuel.png"
+  ]
+}
