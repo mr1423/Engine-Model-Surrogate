@@ -162,6 +162,12 @@ Grouped LightGBM on Method B; disagreement flag at `|GP - MLP| > 0.12 kW` (7,000
 - Stage 2 pool = top 5,000 by worst-case mean, plus top 2,000 by ensemble spread, plus top 2,000 by Mahalanobis distance. Full GP, fuel head and conformal only on this pool, in float32/float64.
 - Exploit (28) needs `extrapolated=False` and, for E10 or `both`, `fuel_validated=True`. Until the anchor sweep passes, E10 screening produces rankings and Boundary/Explore picks only, and says so in its output.
 
+**T-18 notes (choices and deviations):**
+- Candidates hold L_PRI 230, L_SEC 377, L_DIFF 122.5, INJ_X 24 mm; Sobol box slightly wider than the support and Layer 2 limits.
+- PCP risk is annotated (`pcp_risk_flag`), not excluded from Exploit, blind or Pareto sets: in the 5 mm truth, lower calibration C230 exceeds 75 bar on all 31 of its curves (88 to 92 bar).
+- The stage 2 pool also takes the top 5,000 supported candidates by worst-case mean.
+- Only stage 1 may use the GPU; stage 2 runs on the CPU. Runnable WAVE configs are not written.
+
 ## 10. Layout and ownership
 `src\NN_*.py` are thin CLIs. Logic in `src\surrogate\`.
 

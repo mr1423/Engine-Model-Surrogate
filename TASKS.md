@@ -153,7 +153,10 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
 ### Milestone 2 (not assigned yet)
 `05_screen_candidates.py` with `--fuel e85|e10|both` (PLAN §9), `06_active_loop_update.py`, `07_summarize_qwen.py`, `README.md`, governance edits in Engine Model, running the E10 anchor sweep and 15 blind WAVE runs (user approval), calibration inference.
 
-- [IN_PROGRESS: claude] **T-18** (`owner: claude`) — Two-stage screening (PLAN §9, `TEST_INFRA.md` §3.2 item 7): gate lock, Sobol 250k-500k candidates with Layer 2 masks, batched ensemble mean pass, full UQ on top plus Explore pool, steady and track-balanced Pareto fronts, `--check-candidates`, shortlist CSVs (28/6/6 and 15). Runnable WAVE configs are out of scope.
+- [DONE] **T-18** (`owner: claude`) — Two-stage screening (PLAN §9, `TEST_INFRA.md` §3.2 item 7): gate lock, Sobol 250k-500k candidates with Layer 2 masks, batched ensemble mean pass, full UQ on top plus Explore pool, steady and track-balanced Pareto fronts, `--check-candidates`, shortlist CSVs (28/6/6 and 15). Runnable WAVE configs are out of scope.
   - Locked files: `src/05_screen_candidates.py`, `src/surrogate/screen.py`, `tests/unit/test_screen.py`
   - Depends: T-10, T-12, T-14 (all DONE)
   - Pytest: `tests/unit/test_screen.py`; e2e F13 (`-k f13`)
+  - Notes (Claude, 4 Dec 2026): implemented; choices in PLAN §9 "T-18 notes". `tests/unit/test_screen.py` 12 passed. 250,000 candidates on CPU (WAVE running): 200,696 feasible, 13,371 full-UQ, about 2 minutes; 40 + 15 rows with no Layer 2 violations; steady front unchanged by `--kappa-lag`. GPU stage 1 path not exercised; 500,000 not timed.
+  - Export stays blocked on the real `validation_metrics.json` (Gates 1, 2, 5 FAIL); no production shortlists were written. The runs above used a scratch metrics file and scratch output folder. e2e `-k "f13 or t2_f9_01 or t3_02"`: 10 failures, from the gate lock or the resulting missing production shortlists.
+  - **Needs user decision:** every one of the 28 Exploit picks in those runs is flagged for >= 75 bar (worst case includes the lower calibrations).
