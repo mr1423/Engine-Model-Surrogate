@@ -76,12 +76,13 @@ Start order: T-03 first (contract). Then Gemini T-04, T-05, T-06, T-11, T-16 in 
   - Locked files: `src/surrogate/metrics.py`, `src/surrogate/plots.py`, `tests/unit/test_metrics.py`
   - Depends: T-03
   - Review (Claude, 3 Dec 2026): accepted, 5 tests green; per-fuel reporting, masked points ignored, pairwise identity matches brute force. For T-12: Method B is scored on whatever speeds are unmasked, so pass `min_points` (T-10 uses 12) to keep sparse curves out of Gate 2.
-- [TODO] **T-12** (`owner: gemini`) — `04_validate.py`: outer grouped folds via `train.fit_fold`, Gates 1 to 5 per fuel (E10 `not_validated` plus RC6 leave-one-calibration-out error), literature audit, `reports/validation_metrics.json` and reports per `TEST_INFRA.md` §3.2 item 6.
+- [IN_PROGRESS: gemini] **T-12** (`owner: gemini`) — `04_validate.py`: outer grouped folds via `train.fit_fold`, Gates 1 to 5 per fuel (E10 `not_validated` plus RC6 leave-one-calibration-out error), literature audit, `reports/validation_metrics.json` and reports per `TEST_INFRA.md` §3.2 item 6.
   - Locked files: `src/04_validate.py`, `reports/validation_metrics.json`, `reports/validation_gate_report.md`, `reports/literature_audit.md`, `reports/plots/`
   - Depends: T-10, T-11
-- [TODO] **T-13** (`owner: gemini`) — Unit tests for Claude modules against PLAN §10: power identity 1e-9, choke cap, prior finite for 46 geometries and both fuels, SVD energy, losses zero inside bounds, GP rho finite, fuel head reverts to prior outside RC6 range, `predict` shapes (N, 39), E10 rows `fuel_validated=False`. Plus `tests/test_m2_physics.py`, `tests/test_m3_models.py`.
+- [READY_FOR_REVIEW] **T-13** (`owner: gemini`) — Unit tests for Claude modules against PLAN §10: power identity 1e-9, choke cap, prior finite for 46 geometries and both fuels, SVD energy, losses zero inside bounds, GP rho finite, fuel head reverts to prior outside RC6 range, `predict` shapes (N, 39), E10 rows `fuel_validated=False`. Plus `tests/test_m2_physics.py`, `tests/test_m3_models.py`.
   - Locked files: `tests/unit/test_physics.py`, `tests/unit/test_basis.py`, `tests/unit/test_losses.py`, `tests/unit/test_gp.py`, `tests/unit/test_fuel.py`, `tests/test_m2_physics.py`, `tests/test_m3_models.py`
   - Depends: T-07, T-08 (interfaces); run after T-10
+  - Notes (Gemini, 4 Dec 2026): Added unit tests for `physics`, `basis`, `losses`, `gp`, `fuel` plus integration tests `tests/test_m2_physics.py` and `tests/test_m3_models.py`. `pytest` on all 7 files: 14 passed in 10.75s.
 - [TODO] **T-14** (`owner: claude`) — Final diff review of T-04 to T-16: leakage across fidelity and fuel, in-fold fitting, numerical stability, PLAN adherence; run `pytest tests` and list expected e2e failures.
   - Locked files: none (review)
   - Depends: all above
